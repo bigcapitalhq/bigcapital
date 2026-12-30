@@ -1,4 +1,6 @@
 import { Knex } from 'knex';
+import type { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
+import type { GetAccountTransactionResponseDto } from './dtos/GetAccountTransactionResponse.dto';
 import { Account } from './models/Account.model';
 // import { IDynamicListFilterDTO } from '@/interfaces/DynamicFilter';
 
@@ -9,8 +11,12 @@ export enum AccountNormal {
 
 export interface IAccountsTransactionsFilter {
   accountId?: number;
-  limit?: number;
+  page?: number;
+  pageSize?: number;
 }
+
+export type AccountTransactionsResponse =
+  PaginatedResponseDto<GetAccountTransactionResponseDto>;
 
 export enum IAccountsStructureType {
   Tree = 'tree',

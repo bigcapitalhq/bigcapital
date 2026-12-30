@@ -139,8 +139,9 @@ describe('Account transaction lists skip cash-basis rows (e2e)', () => {
       .set(authHeaders())
       .expect(200);
 
-    // This endpoint responds with a plain array of rows.
-    const rows = res.body.map(camel);
+    // The default page and its total both exclude duplicate cash-basis rows.
+    expect(res.body.pagination).toEqual({ page: 1, page_size: 50, total: 1 });
+    const rows = res.body.data.map(camel);
     const paymentRows = rows.filter(
       (row) =>
         row.transactionType === 'PaymentReceive' &&

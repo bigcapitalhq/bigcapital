@@ -1,11 +1,13 @@
-import { IAccountsTransactionsFilter } from './Accounts.types';
+import {
+  AccountTransactionsResponse,
+  IAccountsTransactionsFilter,
+} from './Accounts.types';
 import { AccountTransactionTransformer } from './AccountTransaction.transformer';
 import { AccountTransaction } from './models/AccountTransaction.model';
 import { Account } from './models/Account.model';
 import { Inject, Injectable } from '@nestjs/common';
 import { TransformerInjectable } from '../Transformer/TransformerInjectable.service';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
-import { GetAccountTransactionResponseDto } from './dtos/GetAccountTransactionResponse.dto';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 
 @Injectable()
@@ -23,35 +25,38 @@ export class GetAccountTransactionsService {
   ) {}
 
   /**
-   * Retrieve the accounts transactions.
-   * @param {IAccountsTransactionsFilter} filter -
+   * Retrieves a page of account postings in descending date and ID order.
+   * @param filter Account and pagination options, defaulting to the first 50 postings.
    */
   public getAccountsTransactions = async (
-    filter: IAccountsTransactionsFilter,
-  ): Promise<Array<GetAccountTransactionResponseDto>> => {
-    // Retrieve the given account or throw not found error.
-    if (filter.accountId) {
-      await this.account().query().findById(filter.accountId).throwIfNotFound();
-    }
-    const transactions = await this.accountTransaction()
+    filter: IAccountsTransactionsFilter = {},
+  ): Promise<AccountTransactionsResponse> => {
+    const { accountId, page, pageSize } = filter;
+    // Cash-basis rows repeat accrual lines; the account balance skips them.
+    const query = this.accountTransaction()
       .query()
-      .onBuild((query) => {
-        query.orderBy('date', 'DESC');
+      .modify('filterByBasis', AccountingBasis.Accrual)
+      .orderBy('date', 'DESC')
+      .orderBy('id', 'DESC')
+      .withGraphFetched('account')
+      .withGraphFetched('contact');
 
-        // Cash-basis rows repeat accrual lines; the account balance skips them.
-        query.modify('filterByBasis', AccountingBasis.Accrual);
+    // Retrieve the given account or throw not found error.
+    if (accountId != null) {
+      await this.account().query().findById(accountId).throwIfNotFound();
+      query.where('account_id', accountId);
+    }
 
-        if (filter.accountId) {
-          query.where('account_id', filter.accountId);
-        }
-        query.withGraphFetched('account');
-        query.withGraphFetched('contact');
-        query.limit(filter.limit || 50);
-      });
+    const { results, pagination } = await query.pagination(
+      (page ?? 1) - 1,
+      pageSize ?? 50,
+    );
+
     // Transform the account transaction.
-    return this.transformer.transform(
-      transactions,
+    const data = await this.transformer.transform(
+      results,
       new AccountTransactionTransformer(),
     );
+    return { data, pagination };
   };
 }

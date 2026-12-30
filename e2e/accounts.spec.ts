@@ -122,6 +122,38 @@ async function deleteAccountViaRow(page: Page, row: Locator) {
   ).toBeVisible({ timeout: 15_000 });
 }
 
+/** Serves paginated drawer transactions and records the requested pages. */
+async function mockAccountTransactions(
+  page: Page,
+  transactions: Record<string, unknown>[],
+) {
+  const requests: Record<string, string>[] = [];
+  await page.route(
+    '**/api/accounts/transactions**',
+    /** Returns the requested page and the total across all pages. */
+    (route) => {
+      const query = Object.fromEntries(
+        new URL(route.request().url()).searchParams,
+      );
+      requests.push(query);
+      const pageNumber = Number(query.page);
+      const pageSize = Number(query.page_size);
+      const start = (pageNumber - 1) * pageSize;
+      return route.fulfill({
+        json: {
+          data: transactions.slice(start, start + pageSize),
+          pagination: {
+            total: transactions.length,
+            page: pageNumber,
+            page_size: pageSize,
+          },
+        },
+      });
+    },
+  );
+  return requests;
+}
+
 test.describe('accounts chart', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/accounts');
@@ -136,6 +168,138 @@ test.describe('accounts chart', () => {
     await expect(
       page.getByTestId('account-row').filter({ hasText: 'Petty Cash' }),
     ).toBeVisible();
+  });
+
+  /** Checks the drawer's column widths across currencies and viewport sizes. */
+  test('keeps account transaction columns fixed when switching currencies', async ({
+    page,
+  }) => {
+    await waitForAccountsChart(page);
+    /** Supplies a debit and a credit with distinct foreign and base amounts. */
+    await mockAccountTransactions(page, [
+      {
+        id: 2,
+        date: '2026-01-12',
+        formatted_date: '12 Jan 2026',
+        transaction_type_formatted: 'Payment Received',
+        formatted_fc_debit: '€120.00',
+        formatted_debit: '$135.00',
+      },
+      {
+        id: 1,
+        date: '2026-01-11',
+        formatted_date: '11 Jan 2026',
+        transaction_type_formatted: 'Expense',
+        formatted_fc_credit: '€25.00',
+        formatted_credit: '$28.00',
+      },
+    ]);
+    await page.getByTestId('account-row').first().click();
+
+    const drawer = page.locator('.drawer-portal');
+    const currency = drawer.getByRole('radiogroup', { name: 'Currency' });
+    const fcy = currency.getByRole('radio', { name: 'FCY' });
+    const bcy = currency.getByRole('radio', { name: 'BCY' });
+    const table = drawer.getByRole('region', { name: 'Transactions' });
+    const headers = table
+      .locator('.bp6-table-column-header-cell')
+      .filter({ hasText: /\S/ });
+    await expect(headers).toHaveText([
+      'Transaction date',
+      'Transaction type',
+      'Debit',
+      'Credit',
+    ]);
+    await expect(fcy).toBeChecked();
+    await expect(table).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(table.locator('.bp6-text-muted')).toHaveText([
+      'Payment Received',
+      'Expense',
+    ]);
+    await expect(table.getByText('€120.00')).toBeVisible();
+    await expect(table.getByText('€25.00')).toBeVisible();
+    await expect(
+      table.locator('.bp6-table-cell-ghost-row').first(),
+    ).toBeVisible();
+    await expect(
+      table.locator('.bp6-table-resize-vertical:visible'),
+    ).toHaveCount(0);
+
+    /** Measures only the data columns, excluding Blueprint's filler cells. */
+    function widths(elements: Element[]) {
+      return elements.map(
+        /** Measures the layout width independently of the drawer animation. */
+        (element) => element.clientWidth,
+      );
+    }
+    const initialWidths = await headers.evaluateAll(widths);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await bcy.click();
+    await expect(bcy).toBeChecked();
+    await expect(table.getByText('$135.00')).toBeVisible();
+    await expect(table.getByText('$28.00')).toBeVisible();
+    expect(await headers.evaluateAll(widths)).toEqual(initialWidths);
+
+    await bcy.press('ArrowLeft');
+    await expect(fcy).toBeChecked();
+    await expect(table.getByText('€120.00')).toBeVisible();
+  });
+
+  /** Keeps the account details open as scrolling automatically loads more rows. */
+  test('scrolls only the transactions inside the account drawer and loads older entries', async ({
+    page,
+  }) => {
+    await waitForAccountsChart(page);
+    const account = page.getByTestId('account-row').first();
+    const accountId = await account.getAttribute('data-account-id');
+    const transactions = Array.from(
+      { length: 100 },
+      /** Gives postings with a shared date and reference distinct IDs and labels. */
+      (_, index) => ({
+        id: 100 - index,
+        transaction_id: 42,
+        date: '2026-01-12',
+        formatted_date: '12 Jan 2026',
+        transaction_type_formatted: `Journal ${index + 1}`,
+      }),
+    );
+    const requests = await mockAccountTransactions(page, transactions);
+    await account.click();
+
+    const drawer = page.locator('.drawer-portal .account-drawer');
+    const table = drawer.getByRole('region', { name: 'Transactions' });
+    const viewMore = drawer.getByText(/view more transactions/i);
+    const viewport = table.locator(
+      '.bp6-table-quadrant-main > .bp6-table-quadrant-scroll-container',
+    );
+    /** Scrolls to the end even when the last row is virtualized. */
+    function scrollToBottom(element: Element) {
+      element.scrollTop = element.scrollHeight;
+    }
+    /** Matches a single posting without also matching longer journal numbers. */
+    function journal(index: number) {
+      return table.getByText(`Journal ${index}`, { exact: true });
+    }
+    const firstPage = { account_id: accountId, page: '1', page_size: '50' };
+    await expect(journal(1)).toBeInViewport();
+    await expect(viewMore).toHaveCount(0);
+    await expect(journal(50)).not.toBeAttached();
+    expect(requests).toEqual([firstPage]);
+
+    await viewport.evaluate(scrollToBottom);
+    await expect(journal(51)).toBeVisible();
+    await expect(journal(50)).toBeInViewport();
+    expect(requests).toHaveLength(2);
+
+    await viewport.evaluate(scrollToBottom);
+    await expect(journal(100)).toBeInViewport();
+    await expect(journal(1)).not.toBeAttached();
+    await expect(drawer.getByText('Closing Balance')).toBeInViewport();
+    await expect(drawer.getByRole('radio', { name: 'FCY' })).toBeInViewport();
+    await expect(table.getByTitle('Transaction date')).toBeInViewport();
+    await expect(viewMore).toHaveCount(0);
+    expect(requests).toEqual([firstPage, { ...firstPage, page: '2' }]);
+    await expect(drawer).toBeVisible();
   });
 
   test('should validate the required fields of the new account dialog.', async ({

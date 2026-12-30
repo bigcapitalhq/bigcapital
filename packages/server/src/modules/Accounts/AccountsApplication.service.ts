@@ -10,10 +10,12 @@ import { GetAccount } from './GetAccount.service';
 import { ActivateAccount } from './ActivateAccount.service';
 import { GetAccountTypesService } from './GetAccountTypes.service';
 import { GetAccountTransactionsService } from './GetAccountTransactions.service';
-import { IAccountsTransactionsFilter } from './Accounts.types';
+import {
+  AccountTransactionsResponse,
+  IAccountsTransactionsFilter,
+} from './Accounts.types';
 import { GetAccountsService } from './GetAccounts.service';
 import { IFilterMeta } from '@/interfaces/Model';
-import { GetAccountTransactionResponseDto } from './dtos/GetAccountTransactionResponse.dto';
 import { GetAccountsQueryDto } from './dtos/GetAccountsQuery.dto';
 import { BulkActivateAccountsService } from './BulkActivateAccounts.service';
 import { BulkDeleteAccountsService } from './BulkDeleteAccounts.service';
@@ -126,13 +128,13 @@ export class AccountsApplication {
   };
 
   /**
-   * Retrieves the given account transactions.
+   * Retrieves a page of account transactions with pagination metadata.
    * @param {IAccountsTransactionsFilter} filter
-   * @returns {Promise<IGetAccountTransactionPOJO[]>}
+   * @returns {Promise<AccountTransactionsResponse>}
    */
   public getAccountsTransactions = (
-    filter: IAccountsTransactionsFilter,
-  ): Promise<Array<GetAccountTransactionResponseDto>> => {
+    filter: IAccountsTransactionsFilter = {},
+  ): Promise<AccountTransactionsResponse> => {
     return this.getAccountTransactionsService.getAccountsTransactions(filter);
   };
 

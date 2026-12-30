@@ -9035,6 +9035,11 @@ export interface components {
         };
         GetAccountTransactionResponseDto: {
             /**
+             * @description Unique ID of this account posting
+             * @example 456
+             */
+            id: number;
+            /**
              * @description The transaction date (ISO string or Date)
              * @example 2024-01-01
              */
@@ -25940,8 +25945,10 @@ export interface operations {
             query?: {
                 /** @description ID of the account to fetch transactions for */
                 accountId?: number;
-                /** @description Maximum number of transactions to return */
-                limit?: number;
+                /** @description Page number, starting at 1 */
+                page?: number;
+                /** @description Number of transactions per page */
+                pageSize?: number;
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -25954,13 +25961,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The account transactions have been successfully retrieved. */
+            /** @description A page of account transactions with pagination metadata. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GetAccountTransactionResponseDto"][];
+                    "application/json": components["schemas"]["PaginatedResponseDto"] & {
+                        data: components["schemas"]["GetAccountTransactionResponseDto"][];
+                    };
                 };
             };
         };

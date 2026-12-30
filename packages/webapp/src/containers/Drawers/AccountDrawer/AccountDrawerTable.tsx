@@ -1,85 +1,95 @@
-import * as FF from 'fp-ts/function';
+import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
+import '@bigcapitalhq/blueprintjs-react-table/styles.css';
+import { Button, Spinner } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Link } from 'react-router-dom';
-import styled from 'styled-components';
 import { useAccountDrawerContext } from './AccountDrawerProvider';
 import { AccountDrawerTableHeader } from './AccountDrawerTableHeader';
 import { AccountDrawerTableOptionsProvider } from './AccountDrawerTableOptionsProvider';
-import { useAccountReadEntriesColumns } from './utils';
-import { Card, DataTable, If } from '@/components';
-import { useAppIntlContext } from '@/components/AppIntlProvider';
-import { TableStyle } from '@/constants';
-import { NS } from '@/constants/classes';
-import {
-  withDrawerActions,
-  WithDrawerActionsProps,
-} from '@/containers/Drawer/withDrawerActions';
+import { useAccountReadEntriesTable } from './utils';
+import { Card } from '@/components';
+import { getRowId } from '@/components/Datatable/blueprintTable';
 
 /**
- * account drawer table.
+ * Shows the account's transaction history with a currency switch and infinite scrolling.
  */
-function AccountDrawerTableInner({ closeDrawer }: WithDrawerActionsProps) {
-  const { accounts, drawerName } = useAccountDrawerContext();
+export function AccountDrawerTable() {
+  const { accountId, transactions, transactionsQuery } =
+    useAccountDrawerContext();
 
-  // Handle view more link click.
-  const handleLinkClick = () => {
-    closeDrawer(drawerName);
+  /** Retries the failed request without discarding any previously loaded pages. */
+  const retryTransactions = () => {
+    if (transactionsQuery.isFetchNextPageError) {
+      void transactionsQuery.fetchNextPage({ cancelRefetch: false });
+    } else {
+      void transactionsQuery.refetch();
+    }
   };
-  // Application intl context.
-  const { isRTL } = useAppIntlContext();
+
+  // Use the application's localized retry action for initial and later page failures.
+  const retryButton = transactionsQuery.isError && (
+    <Button
+      variant="minimal"
+      size="small"
+      intent="danger"
+      title={intl.get('something_went_wrong')}
+      text={intl.get('report.retry')}
+      onClick={retryTransactions}
+    />
+  );
+
+  // Keep page loading feedback beside the currency switch so the table height stays fixed.
+  const pageStatus = transactionsQuery.isFetchingNextPage ? (
+    <Spinner size={14} />
+  ) : (
+    retryButton
+  );
 
   return (
-    <Card>
+    <Card className="card-transactions">
       <AccountDrawerTableOptionsProvider>
-        <AccountDrawerTableHeader />
-        <AccountDrawerDataTable />
+        <AccountDrawerTableHeader>
+          {transactions.length > 0 && pageStatus}
+        </AccountDrawerTableHeader>
+        <AccountDrawerDataTable key={accountId} />
 
-        <If condition={(accounts?.length ?? 0) > 0}>
-          <TableFooter>
-            <Link
-              to={`/financial-reports/general-ledger`}
-              onClick={handleLinkClick}
-            >
-              {isRTL ? '→' : '←'} {intl.get('view_more_transactions')}
-            </Link>
-          </TableFooter>
-        </If>
+        {transactions.length === 0 && (
+          <div className="account-drawer__no-transactions">
+            {retryButton || intl.get('there_is_no_results_in_the_table')}
+          </div>
+        )}
       </AccountDrawerTableOptionsProvider>
     </Card>
   );
 }
 
+/** Scrolls the transaction rows within the space left by the drawer controls. */
 function AccountDrawerDataTable() {
-  const { account, accounts } = useAccountDrawerContext();
+  const { transactions, transactionsQuery } = useAccountDrawerContext();
 
-  // Account read-only entries table columns.
-  const columns = useAccountReadEntriesColumns();
+  // Account read-only entries table columns and rows.
+  const { columns, data } = useAccountReadEntriesTable(transactions);
 
   return (
-    <DataTable
+    <BlueprintTable
+      htmlProps={{
+        className: 'table--finance',
+        role: 'region',
+        'aria-label': intl.get('transactions'),
+        'aria-busy': transactionsQuery.isFetchingNextPage,
+      }}
       columns={columns}
-      data={accounts ?? []}
-      payload={{ account }}
-      styleName={TableStyle.Constrant}
+      data={data}
+      getRowId={getRowId}
+      enableRowVirtualization
+      overscanRowCount={5}
+      enableColumnResizing={false}
+      enableRowHeader={false}
+      enableSorting
+      enableRowHover
+      selectionModes={[]}
+      rowHeight={35}
+      enableGhostCells
     />
   );
 }
-
-export const AccountDrawerTable = FF.pipe(
-  AccountDrawerTableInner,
-  withDrawerActions,
-);
-
-const TableFooter = styled.div`
-  --x-border-color: #d2dde2;
-
-  .${NS}-dark & {
-    --x-border-color: var(--color-dark-gray5);
-  }
-  padding: 6px 14px;
-  display: block;
-  border-top: 1px solid var(--x-border-color);
-  border-bottom: 1px solid var(--x-border-color);
-  font-size: 12px;
-`;

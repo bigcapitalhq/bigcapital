@@ -1,47 +1,45 @@
-import { Button, ButtonGroup } from '@blueprintjs/core';
+import { SegmentedControl } from '@blueprintjs/core';
 import React from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useAccountDrawerTableOptionsContext } from './AccountDrawerTableOptionsProvider';
 
-export function AccountDrawerTableHeader() {
-  const {
-    setBCYCurrencyType,
-    setFYCCurrencyType,
-    isBCYCurrencyType,
-    isFCYCurrencyType,
-  } = useAccountDrawerTableOptionsContext();
+/** Shows the currency switch and any feedback from loading more transactions. */
+export function AccountDrawerTableHeader({
+  children,
+}: React.PropsWithChildren) {
+  const { currencyType, setBCYCurrencyType, setFYCCurrencyType } =
+    useAccountDrawerTableOptionsContext();
 
-  const handleBCYBtnClick = () => {
-    setBCYCurrencyType();
-  };
-  const handleFCYBtnClick = () => {
-    setFYCCurrencyType();
+  /** Applies the selected currency to the transaction table. */
+  const handleCurrencyChange = (value: string) => {
+    if (value === 'FCY') {
+      setFYCCurrencyType();
+    } else if (value === 'BCY') {
+      setBCYCurrencyType();
+    }
   };
 
   return (
     <TableHeaderRoot>
-      <ButtonGroup>
-        <Button
-          small
-          outlined
-          onClick={handleFCYBtnClick}
-          active={isFCYCurrencyType}
-        >
-          FCY
-        </Button>
-        <Button
-          small
-          outlined
-          onClick={handleBCYBtnClick}
-          active={isBCYCurrencyType}
-        >
-          BCY
-        </Button>
-      </ButtonGroup>
+      <SegmentedControl
+        size="small"
+        aria-label={intl.get('currency')}
+        value={currencyType}
+        onValueChange={handleCurrencyChange}
+        options={[
+          { label: 'FCY', value: 'FCY' },
+          { label: 'BCY', value: 'BCY' },
+        ]}
+      />
+      {children}
     </TableHeaderRoot>
   );
 }
 
 const TableHeaderRoot = styled.div`
-  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
 `;

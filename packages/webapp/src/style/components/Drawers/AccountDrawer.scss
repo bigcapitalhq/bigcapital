@@ -1,17 +1,65 @@
 @import '@/style/_common';
 
-
 .account-drawer {
-  
-  .card-header{
-    margin: 15px;
-    padding: 22px 15px;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  height: 100%;
+
+  .card-header {
+    margin-bottom: 0;
+    padding-block: 22px;
+  }
+
+  .card-transactions {
+    display: grid;
+    // Reserve at least the column headers and one row beneath the currency switch.
+    grid-template-rows: auto minmax(70px, 1fr);
+
+    .#{$ns}-table-container {
+      --bp6-table-background-color: transparent;
+      --bp6-table-cell-background-color: transparent;
+      grid-area: 2 / 1;
+    }
+
+    // Mask rows as they scroll beneath the fixed column headers.
+    .#{$ns}-table-quadrant-top {
+      background-color: var(--color-card-background);
+    }
+
+    // Blueprint renders resize handles even when column resizing is disabled.
+    .#{$ns}-table-resize-vertical {
+      display: none;
+    }
+  }
+
+  &__no-transactions {
+    grid-area: 2 / 1;
+    place-self: center;
+    z-index: 1;
+    margin-top: 35px;
+    background: var(--color-card-background);
+    padding: 8px 20px;
+    color: var(--color-datatable-no-results-text);
+    text-align: center;
+  }
+
+  @media (max-height: 500px) {
+    .card-header,
+    .card-transactions {
+      margin-block: 4px;
+      padding-block: 4px;
+    }
   }
 
   &__content-header {
-    
-    .detail-item{
+    .detail-item {
       flex-grow: 1;
+
+      &--account-normal .detail-item__content {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
 
       .big-number {
         font-size: 28px;
@@ -19,19 +67,6 @@
         margin: 6px 0;
         font-weight: 600;
         margin-bottom: 0;
-      }
-
-      &--account-normal{
-
-        .#{$ns}-icon{
-          position: relative;
-          top: -2px;
-          margin-left: 2px;
-  
-          svg{
-            fill: #6a7994;
-          }
-        }
       }
     }
   }
