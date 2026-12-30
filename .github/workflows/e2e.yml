@@ -23,15 +23,24 @@ on:
       - 'pnpm-lock.yaml'
       - '.github/workflows/e2e.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: 'bash'
 
 jobs:
-  test_e2e:
+  playwright:
     runs-on: ubuntu-latest
-    name: Playwright tests
+    name: Playwright shard ${{ matrix.shard }}/${{ strategy.job-total }}
     timeout-minutes: 30
+    # Each shard has its own API, database, Redis and authenticated organization.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     services:
       mysql:
@@ -43,13 +52,13 @@ jobs:
           MYSQL_PASSWORD: bigcapital
         ports:
           - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+        options: --health-cmd="mysqladmin ping --protocol=tcp" --health-interval=2s --health-timeout=5s --health-retries=25
 
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
-        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+        options: --health-cmd="redis-cli ping" --health-interval=2s --health-timeout=5s --health-retries=25
 
     steps:
       - uses: actions/checkout@v4
@@ -79,9 +88,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build application and shared packages
-        run: pnpm build
+      - name: Build application and install Chromium
+        run: |
+          pnpm exec playwright install chromium &
+          browser_pid=$!
+          pnpm build
+          wait "$browser_pid"
         env:
+          PLAYWRIGHT_BUILD: 'true'
           VITE_REACT_QUERY_DEVTOOLS: 'false'
 
       - name: Create server .env file
@@ -139,32 +153,42 @@ jobs:
             "GRANT ALL PRIVILEGES ON *.* TO 'bigcapital'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;"
 
       - name: Run database migrations
-        run: pnpm system:migrate:latest
+        working-directory: packages/server
+        run: node dist/cli.js system:migrate:latest
 
-      - name: Start server in background
+      - name: Start API and webapp
         run: |
-          cd packages/server && node --require ../../e2e/mock-licensing.cjs dist/main &
-          sleep 10
-        env:
-          NODE_ENV: production
+          (cd packages/server && NODE_ENV=production node --require ../../e2e/mock-licensing.cjs dist/main) > "$RUNNER_TEMP/api.log" 2>&1 &
+          (cd packages/webapp && pnpm exec vite preview --port 4000 --strictPort) > "$RUNNER_TEMP/webapp.log" 2>&1 &
 
-      - name: Start webapp in background
-        run: |
-          cd packages/webapp && pnpm exec vite preview --port 4000 --strictPort &
-          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/ -o /dev/null
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install chromium
+          for url in http://localhost:3000/api/auth/meta http://localhost:4000/; do
+            curl --fail --silent --show-error --retry 60 --retry-connrefused --retry-delay 1 \
+              --max-time 5 --retry-max-time 60 "$url" -o /dev/null
+          done
 
       - name: Run E2E tests
-        run: pnpm run e2e:webapp --reporter=list
+        run: pnpm run e2e:webapp --reporter=list --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           PLAYWRIGHT_TEST_API_URL: http://localhost:3000
           PLAYWRIGHT_TEST_BASE_URL: http://localhost:4000
 
+      - name: Print application logs on failure
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/webapp.log" || true
+
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: test-results/
           retention-days: 30
+
+  # Keep the existing required check and fail it if any shard failed or was skipped.
+  test_e2e:
+    name: Playwright tests
+    needs: playwright
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all shards passed
+        run: test "${{ needs.playwright.result }}" = success

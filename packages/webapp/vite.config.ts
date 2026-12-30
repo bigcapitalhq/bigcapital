@@ -1,8 +1,8 @@
-import react from '@vitejs/plugin-react';
-import legacy from '@vitejs/plugin-legacy';
 import path from 'node:path';
-import { defineConfig, loadEnv, type PluginOption } from 'vite';
+import legacy from '@vitejs/plugin-legacy';
+import react from '@vitejs/plugin-react';
 import fixReactVirtualized from 'esbuild-plugin-react-virtualized';
+import { defineConfig, loadEnv, type PluginOption } from 'vite';
 
 const allowedEnvPrefixes = ['VITE_', 'REACT_APP_', 'PUBLIC_URL'];
 
@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
   const plugins: PluginOption[] = [
     react(),
     legacy({
+      // Playwright only runs Chromium, which loads the modern bundle.
+      renderLegacyChunks: env.PLAYWRIGHT_BUILD !== 'true',
       targets: ['defaults', 'not IE 11'],
       additionalLegacyPolyfills: ['regenerator-runtime/runtime'],
     }),
