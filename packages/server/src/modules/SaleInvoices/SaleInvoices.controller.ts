@@ -37,6 +37,7 @@ import {
 } from './dtos/SaleInvoice.dto';
 import { GetSaleInvoicesQueryDto } from './dtos/GetSaleInvoicesQuery.dto';
 import { AcceptType } from '@/constants/accept-type';
+import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
 import {
   ReceivableSaleInvoiceDto,
   SaleInvoiceResponseDto,
@@ -230,6 +231,7 @@ export class SaleInvoicesController {
     return this.saleInvoiceApplication.getSaleInvoiceState();
   }
 
+  /** Retrieves the invoice in the requested JSON, HTML or PDF format. */
   @Get(':id')
   @RequirePermission(SaleInvoiceAction.View, AbilitySubject.SaleInvoice)
   @ApiOperation({ summary: 'Retrieves the sale invoice details.' })
@@ -264,7 +266,7 @@ export class SaleInvoicesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}.pdf"`,
+        'Content-Disposition': attachmentContentDisposition(`${filename}.pdf`),
       });
       res.send(pdfContent);
     } else if (acceptHeader?.includes(AcceptType.ApplicationTextHtml)) {
