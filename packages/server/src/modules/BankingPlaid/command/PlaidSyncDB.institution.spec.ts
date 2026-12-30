@@ -6,6 +6,7 @@ const buildSyncDb = (patch: jest.Mock, findOne: jest.Mock) =>
     {} as any,
     {} as any,
     {} as any,
+    {} as any,
     (() => ({})) as any,
     (() => ({ query: () => ({ findOne }) })) as any,
     (() => ({})) as any,

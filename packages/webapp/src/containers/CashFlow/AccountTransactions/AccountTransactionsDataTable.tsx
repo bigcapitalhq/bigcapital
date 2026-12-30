@@ -2,6 +2,7 @@ import { Intent } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import intl from 'react-intl-universal';
 import {
+  getBankFeedAction,
   showBankTransactionError,
   useUnmatchBankTransaction,
 } from '../transactionActions';
@@ -38,15 +39,20 @@ function AccountTransactionsDataTableInner({
   // #withBankingActions
   setCategorizedTransactionsSelected,
 }: AccountTransactionsDataTableProps) {
-  // Retrieve table columns.
-  const columns = useAccountTransactionsColumns();
-
   // Retrieve list context.
   const {
     cashflowTransactions,
     isCashFlowTransactionsLoading,
     isCashFlowTransactionsFetching,
   } = useAccountTransactionsAllContext();
+
+  // Retrieve table columns.
+  const columns = useAccountTransactionsColumns(
+    cashflowTransactions.some(
+      /** Reserve space for the bank update tag only on affected registers. */
+      (transaction) => transaction.hasBankUpdate,
+    ),
+  );
 
   const { mutateAsync: uncategorizeTransaction } = useUncategorizeTransaction();
   const { unmatch } = useUnmatchBankTransaction();
@@ -64,22 +70,11 @@ function AccountTransactionsDataTableInner({
   };
 
   /**
-   * Removes the match for the selected feed entry.
-   */
-  const handleUnmatchTransaction = (transaction: AccountTransactionRow) => {
-    if (transaction.uncategorizedTransactionId == null) return;
-    unmatch(transaction.uncategorizedTransactionId);
-  };
-
-  /**
    * Restores the linked feed entries or reports why the posting is locked.
    */
-  const handleUncategorizeTransaction = async (
-    transaction: AccountTransactionRow,
-  ) => {
-    if (transaction.uncategorizedTransactionId == null) return;
+  const handleUncategorizeTransaction = async (id: number) => {
     try {
-      await uncategorizeTransaction(transaction.uncategorizedTransactionId);
+      await uncategorizeTransaction(id);
       AppToaster.show({
         message: intl.get('cash_flow_transaction.uncategorized'),
         intent: Intent.SUCCESS,
@@ -93,20 +88,13 @@ function AccountTransactionsDataTableInner({
    * Shows a row menu only when a feed action is available.
    */
   const renderMenu = (row: { original: AccountTransactionRow }) => {
-    const { status, uncategorizedTransactionId } = row.original;
-    if (
-      uncategorizedTransactionId == null ||
-      (status !== 'categorized' && status !== 'matched')
-    ) {
-      return null;
-    }
+    const action = getBankFeedAction(row.original);
+    if (!action) return null;
     return (
       <ActionsMenu
-        row={row}
-        payload={{
-          onUncategorize: handleUncategorizeTransaction,
-          onUnmatch: handleUnmatchTransaction,
-        }}
+        action={action}
+        onUncategorize={handleUncategorizeTransaction}
+        onUnmatch={unmatch}
       />
     );
   };

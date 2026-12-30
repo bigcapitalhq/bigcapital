@@ -11,28 +11,22 @@ import React from 'react';
 import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { bankFeedReferenceColumn } from './components/bankFeedColumns';
+import type { BankFeedAction } from '../transactionActions';
 import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
 import { Group } from '@/components';
+import { BankUpdateButton } from '@/containers/Banking/BankUpdate/BankUpdateButton';
 import { FinancialLoadingBar } from '@/containers/FinancialStatements/FinancialLoadingBar';
 import { safeCallback } from '@/utils';
 
-// Manual ledger entries have no feed ID even though the SDK declares a number.
-export type AccountTransactionRow = Omit<
-  BankingTransactionResponse,
-  'uncategorizedTransactionId'
-> & {
-  uncategorizedTransactionId: number | null;
-};
-
-interface ActionsMenuPayload {
-  onUncategorize: (row: AccountTransactionRow) => void;
-  onUnmatch: (row: AccountTransactionRow) => void;
-}
+// Manual ledger entries have a null feed ID in the register response.
+export type AccountTransactionRow = BankingTransactionResponse;
 
 interface ActionsMenuProps {
-  row: { original: AccountTransactionRow };
-  payload: ActionsMenuPayload;
+  action: BankFeedAction;
+  onUncategorize: (id: number) => void;
+  /** Removes the match for the selected feed entry. */
+  onUnmatch: (id: number) => void;
 }
 
 /**
@@ -60,23 +54,24 @@ export function AccountTransactionsLoadingBar() {
  * Offers the action that reverses the current bank feed link.
  */
 export function ActionsMenu({
-  payload: { onUncategorize, onUnmatch },
-  row: { original },
+  action,
+  onUncategorize,
+  onUnmatch,
 }: ActionsMenuProps) {
   return (
     <Menu>
-      {original.status === 'categorized' && (
+      {action.type === 'uncategorize' && (
         <MenuItem
           icon={<FileLinesIcon />}
           text={intl.get('cash_flow_transaction.uncategorize')}
-          onClick={safeCallback(onUncategorize, original)}
+          onClick={safeCallback(onUncategorize, action.id)}
         />
       )}
-      {original.status === 'matched' && (
+      {action.type === 'unmatch' && (
         <MenuItem
           text={intl.get('cash_flow_transaction.unmatch')}
           icon={<LinkSlashIcon />}
-          onClick={safeCallback(onUnmatch, original)}
+          onClick={safeCallback(onUnmatch, action.id)}
         />
       )}
     </Menu>
@@ -112,6 +107,10 @@ function allTransactionsStatusAccessor(transaction: AccountTransactionRow) {
       >
         {transaction.formattedStatus}
       </Tag>
+      {transaction.hasBankUpdate &&
+        transaction.uncategorizedTransactionId != null && (
+          <BankUpdateButton id={transaction.uncategorizedTransactionId} badge />
+        )}
     </Group>
   );
 }
@@ -119,7 +118,7 @@ function allTransactionsStatusAccessor(transaction: AccountTransactionRow) {
 /**
  * Retrieves the account transactions table columns.
  */
-export function useAccountTransactionsColumns() {
+export function useAccountTransactionsColumns(hasBankUpdates: boolean) {
   return React.useMemo<BP_TableProps<AccountTransactionRow>['columns']>(
     /**
      * Sorts the register by raw dates and amounts while displaying the server's formatting.
@@ -154,7 +153,8 @@ export function useAccountTransactionsColumns() {
       {
         accessorKey: 'status',
         header: intl.get('status'),
-        size: 150,
+        size: hasBankUpdates ? 280 : 150,
+        minSize: hasBankUpdates ? 260 : undefined,
         /**
          * Keeps both tags separate from the sortable feed status.
          */
@@ -192,6 +192,6 @@ export function useAccountTransactionsColumns() {
         cell: ({ row }) => row.original.formattedRunningBalance,
       },
     ],
-    [],
+    [hasBankUpdates],
   );
 }

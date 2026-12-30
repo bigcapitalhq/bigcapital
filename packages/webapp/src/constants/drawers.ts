@@ -26,6 +26,7 @@ export enum DRAWERS {
   WAREHOUSE_TRANSFER_DETAILS = 'warehouse-transfer-detail-drawer',
   TAX_RATE_DETAILS = 'tax-rate-detail-drawer',
   CATEGORIZE_TRANSACTION = 'categorize-transaction',
+  BANK_UPDATE = 'bank-update',
   BANK_STATEMENT_IMPORT = 'bank-statement-import',
   CHANGE_SUBSCARIPTION_PLAN = 'change-subscription-plan',
   INVOICE_CUSTOMIZE = 'INVOICE_CUSTOMIZE',

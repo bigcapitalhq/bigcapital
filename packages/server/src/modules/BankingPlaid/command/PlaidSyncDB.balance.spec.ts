@@ -13,6 +13,7 @@ describe('PlaidSyncDb', () => {
         {} as any,
         {} as any,
         {} as any,
+        {} as any,
         (() => ({ query: () => ({ where }) })) as any,
         (() => ({})) as any,
         (() => ({})) as any,

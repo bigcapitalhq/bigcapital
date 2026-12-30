@@ -5,6 +5,15 @@ import { UncategorizedBankTransactionMeta } from './UncategorizedBankTransaction
 import { InjectModelMeta } from '@/modules/Tenancy/TenancyModels/decorators/InjectModelMeta.decorator';
 import type { MatchedBankTransaction } from '../../BankingMatching/models/MatchedBankTransaction';
 
+/** The latest bank revision of a categorized row, retained after acknowledgement. */
+export interface PendingBankUpdate {
+  version: string;
+  amount: number;
+  date: string;
+  currencyCode: string | null;
+  removed: boolean;
+}
+
 @InjectModelMeta(UncategorizedBankTransactionMeta)
 export class UncategorizedBankTransaction extends TenantBaseModel {
   readonly amount!: number;
@@ -15,6 +24,10 @@ export class UncategorizedBankTransaction extends TenantBaseModel {
   readonly payee!: string;
   readonly description!: string;
   readonly plaidTransactionId!: string;
+  readonly batch?: string;
+  readonly pendingBankUpdate: PendingBankUpdate | null;
+  readonly bankUpdatedAt: Date | null;
+  readonly bankUpdateResolvedAt: Date | null;
   readonly recognizedTransactionId!: number;
   readonly excludedAt: Date;
   readonly pending: boolean;
@@ -29,6 +42,11 @@ export class UncategorizedBankTransaction extends TenantBaseModel {
    */
   static get tableName() {
     return 'uncategorized_cashflow_transactions';
+  }
+
+  /** Serialize the bank revision independently of the original feed values. */
+  static get jsonAttributes() {
+    return ['pendingBankUpdate'];
   }
 
   /**

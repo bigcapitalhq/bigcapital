@@ -1,6 +1,8 @@
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
+import { DRAWERS } from '@/constants/drawers';
+import { BankUpdateDrawer } from '@/containers/Banking/BankUpdate/BankUpdateDrawer';
 import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
 
 const CashFlowTransactionDrawerContent = React.lazy(() =>
@@ -25,16 +27,19 @@ function CashflowTransactionDetailDrawer({
   const referenceId = payload?.referenceId as number | undefined;
 
   return (
-    <Drawer
-      isOpen={isOpen}
-      name={name}
-      size={'65%'}
-      style={{ minWidth: '700px', maxWidth: '900px' }}
-    >
-      <DrawerSuspense>
-        <CashFlowTransactionDrawerContent referenceId={referenceId} />
-      </DrawerSuspense>
-    </Drawer>
+    <>
+      <BankUpdateDrawer name={DRAWERS.BANK_UPDATE} />
+      <Drawer
+        isOpen={isOpen}
+        name={name}
+        size={'65%'}
+        style={{ minWidth: '700px', maxWidth: '900px' }}
+      >
+        <DrawerSuspense>
+          <CashFlowTransactionDrawerContent referenceId={referenceId} />
+        </DrawerSuspense>
+      </Drawer>
+    </>
   );
 }
 

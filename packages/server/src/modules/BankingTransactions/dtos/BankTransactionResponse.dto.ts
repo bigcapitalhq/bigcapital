@@ -126,10 +126,17 @@ export class BankTransactionResponseDto {
   })
   isReconciled: boolean;
 
+  @ApiProperty({ example: false })
+  hasBankUpdate: boolean;
+
+  @ApiProperty({ example: false })
+  hasAcknowledgedBankUpdate: boolean;
+
   @ApiProperty({
-    description: 'ID of the uncategorized transaction',
+    description: 'Source feed row ID, or null for a manual entry',
     example: 67890,
     type: Number,
+    nullable: true,
   })
-  uncategorizedTransactionId: number;
+  uncategorizedTransactionId: number | null;
 }

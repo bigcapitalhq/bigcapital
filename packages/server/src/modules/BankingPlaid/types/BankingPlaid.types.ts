@@ -3,7 +3,7 @@ import { RemovedTransaction, Transaction } from 'plaid';
 
 export interface IPlaidTransactionsSyncedEventPayload {
   // tenantId: number;
-  plaidAccountId: number;
+  plaidAccountId: string;
   batch: string;
   trx?: Knex.Transaction;
 }

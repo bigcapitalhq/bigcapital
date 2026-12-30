@@ -1,3 +1,4 @@
+import type { BankUpdateResolved } from '@/modules/BankingCategorize/types/BankingCategorize.types';
 import { Injectable } from '@nestjs/common';
 import type { ChannelPostingUndone } from '@/modules/SalesChannels/ChannelUndo.service';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -698,6 +699,24 @@ export class FinancialAuditLogSubscriber {
   }
 
   // --- Cashflow ---
+  /** Retain the decision and original bank values even after the generated posting is replaced. */
+  @OnEvent(events.cashflow.onBankUpdateResolved, { suppressErrors: false })
+  async onBankUpdateResolved({
+    trx,
+    postingId,
+    replacementId,
+    action,
+    rows,
+  }: BankUpdateResolved) {
+    await this.write(
+      trx,
+      action === 'keep' ? 'bank_update_kept' : 'bank_update_applied',
+      AbilitySubject.Cashflow,
+      postingId,
+      { replacementId, rows },
+    );
+  }
+
   @OnEvent(events.cashflow.onTransactionCreated)
   async onCashflowCreated({
     cashflowTransaction,

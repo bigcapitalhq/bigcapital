@@ -4543,6 +4543,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/categorize/{uncategorizedTransactionId}/bank-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review bank changes to a categorized transaction. */
+        get: operations["BankUpdateController_review"];
+        put?: never;
+        /** Keep the original posting or apply the reviewed corrections. */
+        post: operations["BankUpdateController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/transactions": {
         parameters: {
             query?: never;
@@ -17047,6 +17065,145 @@ export interface components {
              */
             uncategorizedTransactionIds: number[];
         };
+        CategorizeBankTransactionDto: {
+            /**
+             * Format: date-time
+             * @description The date of the bank transaction
+             * @example 2023-01-01
+             */
+            date: string;
+            /**
+             * @description ID of the credit account associated with this transaction
+             * @example 1001
+             */
+            creditAccountId: number;
+            /**
+             * @description Optional external reference number
+             * @example REF-001
+             */
+            referenceNo?: string;
+            /**
+             * @description Optional transaction number or reference
+             * @example TRX-001
+             */
+            transactionNumber?: string;
+            /**
+             * @description Type of bank transaction (e.g., deposit, withdrawal)
+             * @example deposit
+             */
+            transactionType: string;
+            /**
+             * @description Exchange rate for currency conversion
+             * @default 1
+             * @example 1.15
+             */
+            exchangeRate: number;
+            /**
+             * @description Currency code for the transaction
+             * @example USD
+             */
+            currencyCode?: string;
+            /**
+             * @description Description of the bank transaction
+             * @example Monthly rent payment
+             */
+            description?: string;
+            /**
+             * @description ID of the branch where the transaction occurred
+             * @example 101
+             */
+            branchId?: number;
+        };
+        BankUpdateValueDto: {
+            version: string;
+            /** @description Signed bank amount, negative for withdrawals. */
+            amount: number;
+            /** Format: date */
+            date: string;
+            currencyCode: string | null;
+            removed: boolean;
+            /** @description The user kept the original posting for this revision. */
+            resolved: boolean;
+        };
+        BankUpdateRowDto: {
+            id: number;
+            description: string | null;
+            /** Format: date */
+            date: string;
+            amount: number;
+            currencyCode: string | null;
+            update: components["schemas"]["BankUpdateValueDto"] | null;
+        };
+        BankUpdatePostingDto: {
+            /**
+             * Format: date-time
+             * @description The date of the bank transaction
+             * @example 2023-01-01
+             */
+            date: string;
+            /**
+             * @description ID of the credit account associated with this transaction
+             * @example 1001
+             */
+            creditAccountId: number;
+            /**
+             * @description Optional external reference number
+             * @example REF-001
+             */
+            referenceNo?: string;
+            /**
+             * @description Optional transaction number or reference
+             * @example TRX-001
+             */
+            transactionNumber?: string;
+            /**
+             * @description Type of bank transaction (e.g., deposit, withdrawal)
+             * @example deposit
+             */
+            transactionType: string;
+            /**
+             * @description Exchange rate for currency conversion
+             * @default 1
+             * @example 1.15
+             */
+            exchangeRate: number;
+            /**
+             * @description Currency code for the transaction
+             * @example USD
+             */
+            currencyCode?: string;
+            /**
+             * @description Description of the bank transaction
+             * @example Monthly rent payment
+             */
+            description?: string;
+            /**
+             * @description ID of the branch where the transaction occurred
+             * @example 101
+             */
+            branchId?: number;
+            creditAccountName: string | null;
+        };
+        BankUpdateReviewDto: {
+            postingId: number;
+            accountId: number;
+            accountName: string | null;
+            reconciliationId: number | null;
+            reconciliationAccountId: number | null;
+            reconciliationAccountName: string | null;
+            isLocked: boolean;
+            canRecategorize: boolean;
+            posting: components["schemas"]["BankUpdatePostingDto"];
+            rows: components["schemas"]["BankUpdateRowDto"][];
+        };
+        ResolveBankUpdateDto: {
+            postingId: number;
+            /** @description Unresolved revisions in feed row order. */
+            versions: string[];
+            /** @enum {string} */
+            action: "keep" | "apply";
+            posting?: components["schemas"]["CategorizeBankTransactionDto"];
+        };
         BankTransactionResponseDto: {
             /**
              * @description The withdrawal amount
@@ -17139,11 +17296,15 @@ export interface components {
              * @example false
              */
             isReconciled: boolean;
+            /** @example false */
+            hasBankUpdate: boolean;
+            /** @example false */
+            hasAcknowledgedBankUpdate: boolean;
             /**
-             * @description ID of the uncategorized transaction
+             * @description Source feed row ID, or null for a manual entry
              * @example 67890
              */
-            uncategorizedTransactionId: number;
+            uncategorizedTransactionId: number | null;
         };
         BankTransactionDetailContactDto: {
             /** @example 1 */
@@ -17203,6 +17364,10 @@ export interface components {
             status: "categorized" | "matched" | "manual";
             /** @example false */
             isReconciled: boolean;
+            /** @example false */
+            hasBankUpdate: boolean;
+            /** @example false */
+            hasAcknowledgedBankUpdate: boolean;
             /** @example 12 */
             uncategorizedTransactionId: number | null;
             /** @example 5 */
@@ -33065,6 +33230,70 @@ export interface operations {
             };
         };
     };
+    BankUpdateController_review: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description ID of any bank feed row linked to the categorized posting. */
+                uncategorizedTransactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankUpdateReviewDto"];
+                };
+            };
+        };
+    };
+    BankUpdateController_resolve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description ID of any bank feed row linked to the categorized posting. */
+                uncategorizedTransactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveBankUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description The bank changes were resolved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The posting or bank update changed during review. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BankingTransactionsController_getBankAccountTransactions: {
         parameters: {
             query: {
@@ -33095,7 +33324,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponseDto"] & {
-                        data?: components["schemas"]["BankTransactionResponseDto"][];
+                        transactions: components["schemas"]["BankTransactionResponseDto"][];
                     };
                 };
             };

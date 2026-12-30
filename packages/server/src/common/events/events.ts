@@ -475,6 +475,7 @@ export const events = {
   },
 
   cashflow: {
+    onBankUpdateResolved: 'onCashflowBankUpdateResolved',
     onOwnerContributionCreate: 'onCashflowOwnerContributionCreate',
     onOwnerContributionCreated: 'onCashflowOwnerContributionCreated',
 

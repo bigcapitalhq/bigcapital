@@ -22,10 +22,10 @@ const AccountTransactionsAllBootContext =
   );
 
 /**
- * Reads the register's transactions array, which the SDK exposes as unknown rows.
+ * Reads the typed register transactions from each page.
  */
 function getAccountTransactions(page: BankingTransactionsListResponse) {
-  return (page.transactions ?? []) as AccountTransactionRow[];
+  return page.transactions;
 }
 
 /**

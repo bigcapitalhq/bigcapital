@@ -2,7 +2,7 @@ import {
   Item as PlaidItem,
   Institution as PlaidInstitution,
   AccountBase as PlaidAccount,
-  TransactionBase as PlaidTransactionBase,
+  Transaction as PlaidTransaction,
   AccountType as PlaidAccountType,
 } from 'plaid';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
@@ -75,33 +75,34 @@ const truncateTransactionString = (
 };
 
 /**
- * Transformes the plaid transaction to cashflow create DTO.
+ * Map the bank transaction and its signed amount to a feed row.
  * @param {number} cashflowAccountId - Cashflow account ID.
- * @param {number} creditAccountId - Credit account ID.
- * @param {PlaidTransaction} plaidTranasction - Plaid transaction.
+ * @param {PlaidTransaction} transaction - Plaid transaction.
  * @returns {CreateUncategorizedTransactionDTO}
  */
 export const transformPlaidTrxsToCashflowCreate = (
   cashflowAccountId: number,
-  plaidTranasction: PlaidTransactionBase,
+  transaction: PlaidTransaction,
 ): CreateUncategorizedTransactionDTO => {
   return {
-    date: plaidTranasction.date,
+    date: transaction.date,
 
     // Plaid: Positive values when money moves out of the account; negative values
     // when money moves in. For example, debit card purchases are positive;
     // credit card payments, direct deposits, and refunds are negative.
-    amount: -1 * plaidTranasction.amount,
+    amount: -transaction.amount,
 
-    description: plaidTranasction.name,
-    payee: truncateTransactionString(plaidTranasction.payment_meta?.payee),
-    currencyCode: plaidTranasction.iso_currency_code,
+    description: transaction.name,
+    payee: truncateTransactionString(
+      transaction.payment_meta?.payee ?? transaction.merchant_name,
+    ),
+    currencyCode: transaction.iso_currency_code,
     accountId: cashflowAccountId,
     referenceNo: truncateTransactionString(
-      plaidTranasction.payment_meta?.reference_number,
+      transaction.payment_meta?.reference_number,
     ),
-    plaidTransactionId: plaidTranasction.transaction_id,
-    pending: plaidTranasction.pending,
-    pendingPlaidTransactionId: plaidTranasction.pending_transaction_id,
+    plaidTransactionId: transaction.transaction_id,
+    pending: transaction.pending,
+    pendingPlaidTransactionId: transaction.pending_transaction_id,
   };
 };

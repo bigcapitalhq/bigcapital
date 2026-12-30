@@ -20,6 +20,7 @@ import { BankingTransactionsModule } from '../BankingTransactions/BankingTransac
     UnexcludeBankTransactionsService,
     DecrementUncategorizedTransactionOnExclude,
   ],
+  exports: [ExcludeBankTransactionService],
   controllers: [BankingTransactionsExcludeController],
 })
 export class BankingTransactionsExcludeModule {}

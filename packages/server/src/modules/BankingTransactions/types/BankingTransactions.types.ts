@@ -160,12 +160,14 @@ export interface ICashflowAccountTransaction {
   balance: number;
   formattedBalance: string;
 
-  date: Date;
+  date: Date | string;
   formattedDate: string;
 
   status: string;
   formattedStatus: string;
   isReconciled: boolean;
+  hasBankUpdate: boolean;
+  hasAcknowledgedBankUpdate: boolean;
 
-  uncategorizedTransactionId: number;
+  uncategorizedTransactionId: number | null;
 }
