@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import * as R from 'ramda';
-import { omit, sumBy } from 'lodash';
+import { omit } from 'lodash';
+import { resolvePaymentAmount } from '@/utils/payment-allocation-amount';
+import { ERRORS } from '../constants';
 import { formatDateFields } from '@/utils/format-date-fields';
 import { assocItemEntriesDefaultIndex } from '@/utils/associate-item-entries-index';
 import { BranchTransactionDTOTransformer } from '@/modules/Branches/integrations/BranchTransactionDTOTransform';
@@ -29,8 +31,11 @@ export class CommandBillPaymentDTOTransformer {
     vendor: Vendor,
     _oldBillPayment?: BillPayment,
   ): Promise<BillPayment> {
-    const amount =
-      billPaymentDTO.amount ?? sumBy(billPaymentDTO.entries, 'paymentAmount');
+    const amount = resolvePaymentAmount(
+      billPaymentDTO.entries,
+      billPaymentDTO.amount,
+      ERRORS.INVALID_BILL_PAYMENT_AMOUNT,
+    );
 
     // Associate the default index to each item entry.
     const entries = R.compose(

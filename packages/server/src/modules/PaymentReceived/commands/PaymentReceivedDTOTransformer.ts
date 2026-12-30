@@ -1,7 +1,9 @@
 import * as R from 'ramda';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { omit, sumBy } from 'lodash';
+import { omit } from 'lodash';
+import { resolvePaymentAmount } from '@/utils/payment-allocation-amount';
+import { ERRORS } from '../constants';
 import * as composeAsync from 'async/compose';
 import {
   IPaymentReceivedCreateDTO,
@@ -43,9 +45,11 @@ export class PaymentReceiveDTOTransformer {
     oldPaymentReceive?: PaymentReceived,
     trx?: Knex.Transaction,
   ): Promise<PaymentReceived> {
-    const amount =
-      paymentReceiveDTO.amount ??
-      sumBy(paymentReceiveDTO.entries, 'paymentAmount');
+    const amount = resolvePaymentAmount(
+      paymentReceiveDTO.entries,
+      paymentReceiveDTO.amount,
+      ERRORS.INVALID_PAYMENT_AMOUNT,
+    );
 
     // Retreive the next invoice number.
     const autoNextNumber =
