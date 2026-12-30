@@ -920,6 +920,7 @@
   "feedback.success": "شكرًا لمشاركتنا رأيك!",
   "feedback.error": "تعذّر إرسال ملاحظاتك. يُرجى المحاولة مرة أخرى.",
   "organization_id": "معرف المنشأة",
+  "copy_organization_id": "نسخ معرف المنشأة",
   "beneficiary": "المستفيد",
   "payment_date": "تاريخ الدفع",
   "ref_no": "رقم الاشاري",
