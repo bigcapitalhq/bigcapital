@@ -52,6 +52,7 @@ test.describe('financial reports', () => {
   let customerId: number;
   let vendorId: number;
   let itemId: number;
+  let taxRateId: number;
 
   test.beforeAll(async () => {
     const auth = readApiAuth();
@@ -86,6 +87,7 @@ test.describe('financial reports', () => {
       code: TAX_RATE_CODE,
       rate: 10,
     });
+    taxRateId = taxRate.id;
 
     customerId =
       customerResult?.id ??
@@ -107,7 +109,7 @@ test.describe('financial reports', () => {
       itemId,
       rate: 100,
       quantity: 2,
-      taxRateId: taxRate?.id,
+      taxRateId,
     });
   });
 
@@ -642,13 +644,45 @@ test.describe('financial reports', () => {
   test('should render the Sales Tax Liability Summary report.', async ({
     page,
   }) => {
+    const prefix = 'sales-tax-liability';
     // The seeded invoice is not paid, so tax is only recognised on the
     // accrual basis.
     await page.goto(
       '/financial-reports/sales-tax-liability-summary?basis=accrual',
     );
     await waitForReportPage(page, 'Sales Tax Liability Summary');
-    await waitForReportRows(page, 'sales-tax-liability');
+    await waitForReportRows(page, prefix);
+
+    const name = page.getByTestId(`${prefix}-row--TaxRate--${taxRateId}`);
+    const rate = `${prefix}-cell--TaxRate--${taxRateId}`;
+    await expect(name).toHaveText(`${TAX_RATE_NAME} (10%)`);
+    await expect(page.getByTestId(`${rate}--taxPercentage`)).toHaveText(
+      '%10.00',
+    );
+    await expect(page.getByTestId(`${rate}--taxableAmount`)).toHaveText(
+      '200.00',
+    );
+    await expect(page.getByTestId(`${rate}--collectedTax`)).toHaveText('20.00');
+    await expect(page.getByTestId(`${rate}--taxRate`)).toHaveText('20.00');
+    await expect(
+      page.getByTestId(`${prefix}-cell--Total--taxPercentage`),
+    ).toBeEmpty();
+
+    const header = page.getByTitle('Tax Name', { exact: true });
+    await header.hover();
+    await header.locator('[data-icon="chevron-down"]').click();
+    await page.getByRole('menuitem', { name: 'Sort Desc' }).click();
+    await expect(
+      page.getByTestId(new RegExp(`^${prefix}-row--`)).last(),
+    ).toHaveAttribute('data-testid', `${prefix}-row--Total`);
+
+    await page.getByRole('button', { name: 'Customize Report' }).click();
+    const drawer = page.getByTestId('financial-report-drawer');
+    await expect(drawer.getByRole('radio', { name: 'Accrual' })).toBeChecked();
+    await drawer.getByText('Cash', { exact: true }).click();
+    await drawer.getByRole('button', { name: 'Calculate report' }).click();
+    await expect(page).toHaveURL(/basis=cash/);
+    await expect(name).toHaveCount(0);
   });
 
   test('should render the Realized Gain or Loss report page.', async ({

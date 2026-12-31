@@ -1,87 +1,45 @@
 import * as FA from 'fp-ts/Array';
 import * as FF from 'fp-ts/function';
-import * as FO from 'fp-ts/Option';
+import {
+  numericColumnAccessor,
+  reportColumnMapper,
+} from '../reportColumnMapper';
+import type {
+  FinancialStatementColumn,
+  StatementRow,
+} from '../FinancialStatementTable';
+import type {
+  IndexedReportColumn,
+  ReportColumnOptions,
+} from '../reportColumnMapper';
+import type { ReportColumn } from '../statementColumns';
 import type { SalesTaxLiabilityColumnKey } from '@bigcapital/sdk-ts';
-import { Align } from '@/constants';
-import { getColumnWidth } from '@/utils';
 import { firstMatch, when } from '@/utils/fp';
 
-type AlignValue = (typeof Align)[keyof typeof Align];
-
-interface SalesTaxTableColumn {
-  key?: string;
-  Header?: string;
-  id?: string;
-  accessor?: string;
-  className?: string;
-  width?: number;
-  sticky?: AlignValue;
-  textOverview?: boolean;
-  align?: AlignValue;
-  money?: boolean;
-  disableSortBy?: boolean;
-}
-
-type ColumnMapper = (
-  data: any[],
-) => (column: Record<string, any>) => SalesTaxTableColumn;
-
-type ColumnMatcher = (
-  column: Record<string, any>,
-) => FO.Option<SalesTaxTableColumn>;
-
+/** Matches a server column by its sales tax liability key. */
 const isColumnKey =
-  (key: SalesTaxLiabilityColumnKey): FF.Predicate<Record<string, any>> =>
-  (column) =>
+  (key: SalesTaxLiabilityColumnKey) => (column: IndexedReportColumn) =>
     column.key === key;
 
-const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
+/** Reserves room for the tax name and its rate in the frozen column. */
+function taxNameAccessor(): ReportColumnOptions {
+  return { size: 300, meta: { textAlign: 'left' } };
+}
 
-const taxNameAccessor: ColumnMapper = (data: any[]) => (column) => ({
-  key: column.key,
-  Header: column.label,
-  accessor: getTableCellValueAccessor(column.cellIndex),
-  sticky: 'left',
-  width: 300,
-  textOverview: true,
-  disableSortBy: true,
-});
+/** Composes the tax name, percentage and amount columns in server order. */
+export function salesTaxLiabilitySummaryDynamicColumns(
+  columns: ReportColumn[],
+  rows: StatementRow[],
+): FinancialStatementColumn[] {
+  const numericColumn = numericColumnAccessor(rows);
+  const matchColumn = firstMatch([
+    when(isColumnKey('taxName'), taxNameAccessor),
+    when(isColumnKey('taxPercentage'), numericColumn),
+    when(isColumnKey('taxableAmount'), numericColumn),
+    when(isColumnKey('collectedTax'), numericColumn),
+    // The taxRate column points to the net taxAmount cell by index.
+    when(isColumnKey('taxRate'), numericColumn),
+  ]);
 
-const taxableAmountAccessor: ColumnMapper = (data: any[]) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex);
-
-  return {
-    Header: column.label,
-    id: column.key,
-    accessor: getTableCellValueAccessor(column.cellIndex),
-    className: column.key,
-    width: getColumnWidth(data, accessor, { minWidth: 120 }),
-    align: Align.Right,
-    disableSortBy: true,
-    money: true,
-  };
-};
-
-const dynamicColumnMatchers = (data: any[]): ColumnMatcher[] => [
-  when(isColumnKey('taxName'), taxNameAccessor(data)),
-  when(isColumnKey('taxableAmount'), taxableAmountAccessor(data)),
-  when(isColumnKey('taxRate'), taxableAmountAccessor(data)),
-  when(isColumnKey('taxPercentage'), taxableAmountAccessor(data)),
-  when(isColumnKey('collectedTax'), taxableAmountAccessor(data)),
-];
-
-const dynamicColumnMapper =
-  (data: any[]) =>
-  (column: Record<string, any>): SalesTaxTableColumn =>
-    FF.pipe(
-      column,
-      firstMatch(dynamicColumnMatchers(data)),
-      FO.match(() => column, FF.identity),
-    );
-
-export const salesTaxLiabilitySummaryDynamicColumns = (
-  columns: Record<string, any>[],
-  data: any[],
-) => {
-  return FF.pipe(columns, FA.map(dynamicColumnMapper(data)));
-};
+  return FF.pipe(columns, FA.mapWithIndex(reportColumnMapper(matchColumn)));
+}

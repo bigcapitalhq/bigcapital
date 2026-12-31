@@ -252,6 +252,7 @@ function reportAmountSelector(prefix: string) {
     'inventory-valuation',
     'inventory-summary',
     'inventory-item-details',
+    'sales-tax-liability',
     'sales-by-items',
     'purchases-by-items',
   ].includes(prefix)

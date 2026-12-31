@@ -25,7 +25,7 @@ export type FinancialStatementTableProps = BP_TableProps<StatementRow> & {
 };
 
 const defaultColumn: FinancialStatementTableProps['defaultColumn'] = {
-  /** Keeps the grand total below contacts and items in both sort directions. */
+  /** Keeps the grand total below report rows in both sort directions. */
   sortFn(left, right, columnId) {
     const totalOrder =
       Number(left.original.rowTypes[0]?.toLowerCase() === 'total') -
@@ -170,6 +170,7 @@ const StatementDataTable = styled.div`
   }
 
   .row_type--total,
+  .row_type--Total,
   .row_type--TOTAL,
   .row_type--NET_INCOME {
     --bp6-table-dark-cell-text-color: var(--color-light-gray4);
@@ -179,6 +180,7 @@ const StatementDataTable = styled.div`
   }
 
   .row_type--total,
+  .row_type--Total,
   &:is(
       .trial-balance,
       .sales-by-items,
