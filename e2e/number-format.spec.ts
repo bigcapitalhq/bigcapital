@@ -242,6 +242,8 @@ function reportAmountSelector(prefix: string) {
     'cash-flow',
     'ar-aging',
     'ap-aging',
+    'customers-transactions',
+    'vendors-transactions',
     'sales-by-items',
     'purchases-by-items',
   ].includes(prefix)

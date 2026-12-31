@@ -2,11 +2,11 @@ import * as FA from 'fp-ts/Array';
 import * as FF from 'fp-ts/function';
 import { useMemo } from 'react';
 import {
-  itemColumnMapper,
+  reportColumnMapper,
   itemNameColumnAccessor,
   numericColumnAccessor,
-} from '../itemReportColumns';
-import type { IndexedItemColumn } from '../itemReportColumns';
+} from '../reportColumnMapper';
+import type { IndexedReportColumn } from '../reportColumnMapper';
 import type {
   PurchasesByItemsColumnKey,
   PurchasesByItemsTableResponse,
@@ -17,7 +17,7 @@ type PurchasesByItemsTable = PurchasesByItemsTableResponse['table'];
 
 /** Matches a column by its purchase report key. */
 const isColumnKey =
-  (key: PurchasesByItemsColumnKey) => (column: IndexedItemColumn) =>
+  (key: PurchasesByItemsColumnKey) => (column: IndexedReportColumn) =>
     column.key === key;
 
 /** Composes the purchase report columns in the order supplied by the server. */
@@ -33,7 +33,7 @@ export function dynamicColumns(
     when(isColumnKey('average_cost'), numericColumn),
   ]);
 
-  return FF.pipe(columns, FA.mapWithIndex(itemColumnMapper(matchColumn)));
+  return FF.pipe(columns, FA.mapWithIndex(reportColumnMapper(matchColumn)));
 }
 
 /** Retrieves the purchases by items sheet columns for the current table. */

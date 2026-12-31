@@ -2,11 +2,11 @@ import * as FA from 'fp-ts/Array';
 import * as FF from 'fp-ts/function';
 import { useMemo } from 'react';
 import {
-  itemColumnMapper,
+  reportColumnMapper,
   itemNameColumnAccessor,
   numericColumnAccessor,
-} from '../itemReportColumns';
-import type { IndexedItemColumn } from '../itemReportColumns';
+} from '../reportColumnMapper';
+import type { IndexedReportColumn } from '../reportColumnMapper';
 import type {
   SalesByItemsColumnKey,
   SalesByItemsTableResponse,
@@ -17,7 +17,7 @@ type SalesByItemsTable = SalesByItemsTableResponse['table'];
 
 /** Matches a column by its sales report key. */
 const isColumnKey =
-  (key: SalesByItemsColumnKey) => (column: IndexedItemColumn) =>
+  (key: SalesByItemsColumnKey) => (column: IndexedReportColumn) =>
     column.key === key;
 
 /** Composes the sales report columns in the order supplied by the server. */
@@ -33,7 +33,7 @@ export function dynamicColumns(
     when(isColumnKey('average_price'), numericColumn),
   ]);
 
-  return FF.pipe(columns, FA.mapWithIndex(itemColumnMapper(matchColumn)));
+  return FF.pipe(columns, FA.mapWithIndex(reportColumnMapper(matchColumn)));
 }
 
 /** Retrieves the sales by items sheet columns for the current table. */

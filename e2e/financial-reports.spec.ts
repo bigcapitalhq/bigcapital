@@ -25,6 +25,8 @@ const ITEM_NAME = `E2E Item ${faker.string.alphanumeric(6)}`;
 const TAX_RATE_NAME = `E2E VAT ${faker.string.alphanumeric(4)}`;
 const TAX_RATE_CODE = `VAT-${faker.string.alphanumeric(4)}`;
 const EXPENSE_REFERENCE = `RPT-${faker.string.alphanumeric(6).toUpperCase()}`;
+// A numeric-looking bill number must not receive negative amount styling.
+const BILL_NUMBER = `-${Date.now()}`;
 
 /**
  * Waits until the report page is loaded (topbar title).
@@ -46,6 +48,8 @@ async function waitForReportRows(page: Page, prefix: string) {
 }
 
 test.describe('financial reports', () => {
+  let customerId: number;
+  let vendorId: number;
   let itemId: number;
 
   test.beforeAll(async () => {
@@ -82,16 +86,17 @@ test.describe('financial reports', () => {
       rate: 10,
     });
 
-    const customerId =
+    customerId =
       customerResult?.id ??
       (await findCustomerIdByName(API_BASE, auth, CUSTOMER_NAME));
-    const vendorId =
+    vendorId =
       vendorResult?.id ??
       (await findVendorIdByName(API_BASE, auth, VENDOR_NAME));
 
     // Purchase first so the inventory IN lot precedes the sale OUT lot.
     await createOpenedBillViaApi(API_BASE, auth, {
       vendorId,
+      billNumber: BILL_NUMBER,
       itemId,
       rate: 40,
       quantity: 5,
@@ -379,17 +384,82 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'vendors-balance');
   });
 
-  test('should render the Customers Transactions report.', async ({ page }) => {
-    await page.goto('/financial-reports/transactions-by-customers');
-    await waitForReportPage(page, 'Customers Transactions');
-    await waitForReportRows(page, 'customers-transactions');
-  });
+  for (const report of [
+    {
+      title: 'Customers Transactions',
+      contact: 'customer',
+      name: CUSTOMER_NAME,
+      account: 'Accounts Receivable',
+      reference: /\S/,
+      column: 'debit',
+      amount: '220.00',
+    },
+    {
+      title: 'Vendors Transactions',
+      contact: 'vendor',
+      name: VENDOR_NAME,
+      account: 'Accounts Payable',
+      reference: BILL_NUMBER,
+      column: 'credit',
+      amount: '200.00',
+    },
+  ]) {
+    const { title, contact, name, account, column, amount } = report;
+    const prefix = `${contact}s-transactions`;
+    const type = contact.toUpperCase();
 
-  test('should render the Vendors Transactions report.', async ({ page }) => {
-    await page.goto('/financial-reports/transactions-by-vendors');
-    await waitForReportPage(page, 'Vendors Transactions');
-    await waitForReportRows(page, 'vendors-transactions');
-  });
+    test(`should render the ${title} report.`, async ({ page }) => {
+      const id = contact === 'customer' ? customerId : vendorId;
+      await page.goto(
+        `/financial-reports/transactions-by-${contact}s?${contact}sIds[0]=${id}&numberFormat[showInRed]=true`,
+      );
+      await waitForReportPage(page, title);
+      await waitForReportRows(page, prefix);
+
+      /** Finds a column in the selected contact's transaction or balance row. */
+      const cell = (row: string, key: string) =>
+        page.getByTestId(new RegExp(`^${prefix}-cell--${row}--.+--${key}$`));
+
+      const contactRow = page.getByTestId(`${prefix}-row--${type}`);
+      const toggle = contactRow.getByRole('button', { name });
+      const summary = cell(type, 'running_balance').locator('.cell-inner');
+      const entries = page.getByTestId(new RegExp(`^${prefix}-row--`));
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(summary).toBeHidden();
+      await expect(cell('TRANSACTION', 'account_name')).toContainText(account);
+      const reference = cell('TRANSACTION', 'transaction_type');
+      await expect(reference).toHaveText(report.reference);
+      await expect(reference).not.toHaveClass(/is-negative-amount/);
+      await expect(cell('TRANSACTION', column)).toContainText(amount);
+      await expect(cell('TRANSACTION', 'running_balance')).toContainText(
+        amount,
+      );
+      await expect(cell('CLOSING_BALANCE', 'running_balance')).toContainText(
+        amount,
+      );
+
+      // Sorting by balance must leave each transaction between its opening and closing rows.
+      const header = page.getByTitle('Running Balance', { exact: true });
+      await header.hover();
+      await header.locator('[data-icon="chevron-down"]').click();
+      await page.getByRole('menuitem', { name: 'Sort Desc' }).click();
+      await expect(entries).toHaveText([
+        name,
+        'Opening balance',
+        /\d/,
+        'Closing balance',
+      ]);
+
+      await toggle.click();
+      await expect(entries).toHaveCount(1);
+      await expect(summary).toBeVisible();
+      await expect(summary).toContainText(amount);
+
+      await page.getByRole('button', { name: 'All Transactions' }).click();
+      await expect(entries).toHaveCount(4);
+      await expect(summary).toBeHidden();
+    });
+  }
 
   for (const report of [
     {

@@ -43,7 +43,7 @@ function statementRowId(
   index: number,
   parent?: { id: string },
 ) {
-  // Cash Flow subtotals, aging contacts and item report rows have no ID in the response.
+  // Cash Flow subtotals, aging contacts, items and contact transactions omit row IDs.
   if (row.id == null)
     return `${parent?.id ?? 'root'}-${row.rowTypes[0]}-${index}`;
   return `${row.rowTypes[0]}-${row.id}`;
@@ -109,8 +109,9 @@ export function FinancialStatementTable({
         })}
         getCellProps={(cell) => ({
           className: classNames(tableRowTypesToClassnames(cell.row), {
+            // Transaction references can look like amounts, e.g. a bill numbered "-42".
             'is-negative-amount':
-              cell.column.id !== accountColumn &&
+              cell.column.columnDef.meta?.tabularNums &&
               isNegativeAmount(cell.getValue()),
           }),
           'data-expanded': cell.row.getIsExpanded() || undefined,

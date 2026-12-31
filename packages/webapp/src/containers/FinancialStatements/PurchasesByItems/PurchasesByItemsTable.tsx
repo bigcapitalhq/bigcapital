@@ -38,6 +38,7 @@ export function PurchasesByItemsTable({
         state={{ columnSizing }}
         onColumnSizingChange={setColumnSizing}
         enableSorting
+        enableGhostCells
         enableMultiSort={false}
         noResults={intl.get(
           'there_were_no_purchases_during_the_selected_date_range',

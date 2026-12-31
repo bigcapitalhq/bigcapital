@@ -36,6 +36,7 @@ export function SalesByItemsTable({ companyName }: SalesByItemsTableProps) {
         state={{ columnSizing }}
         onColumnSizingChange={setColumnSizing}
         enableSorting
+        enableGhostCells
         enableMultiSort={false}
         noResults={intl.get(
           'there_were_no_sales_during_the_selected_date_range',
