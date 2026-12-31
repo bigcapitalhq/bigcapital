@@ -1,7 +1,11 @@
 import { get } from 'lodash';
 import * as accounting from 'accounting';
+import { bignumber } from 'mathjs';
 import { Currencies } from './currencies';
 
+/**
+ * Returns the accounting.js negative format template for the given format name.
+ */
 const getNegativeFormat = (formatName) => {
   switch (formatName) {
     case 'parentheses':
@@ -13,6 +17,9 @@ const getNegativeFormat = (formatName) => {
   }
 };
 
+/**
+ * Returns the currency symbol for the given currency code.
+ */
 const getCurrencySign = (currencyCode) => {
   return get(Currencies, `${currencyCode}.symbol`);
 };
@@ -30,6 +37,9 @@ export interface IFormatNumberSettings {
   symbol?: string;
 }
 
+/**
+ * Formats an amount with the given precision, separators and currency settings.
+ */
 export const formatNumber = (
   balance,
   {
@@ -49,10 +59,23 @@ export const formatNumber = (
   const negForamt = getNegativeFormat(negativeFormat);
   const format = '%s%v';
 
-  let formattedBalance = parseFloat(balance);
+  const parsedBalance = parseFloat(balance);
+  // accounting.formatMoney rounds binary floats, so 1.005 becomes 1.00.
+  // Round the decimal value half-up first, after applying the optional division.
+  let formattedBalance = parsedBalance;
 
   if (divideOn1000) {
     formattedBalance /= 1000;
+  }
+  if (Number.isFinite(parsedBalance)) {
+    // Native Number#toFixed rejects more than 100 digits, so keep that limit
+    // before calling bignumber.toFixed, which would allocate the whole string.
+    const normalizedPrecision = Math.round(Math.abs(precision));
+
+    if (normalizedPrecision <= 100) {
+      const decimalBalance = divideOn1000 ? bignumber(balance).div(1000) : bignumber(balance);
+      formattedBalance = parseFloat(decimalBalance.toFixed(normalizedPrecision));
+    }
   }
   return accounting.formatMoney(
     formattedBalance,
