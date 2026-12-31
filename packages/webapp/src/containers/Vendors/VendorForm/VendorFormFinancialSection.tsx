@@ -27,7 +27,7 @@ import { useDateInputFormatter } from '@/hooks';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 export function VendorFormFinancialSection() {
-  const { currencies, vendorId, branches } = useVendorFormContext();
+  const { currencies, branches } = useVendorFormContext();
 
   // Sets the primary branch to form.
   useSetPrimaryBranchToForm();
@@ -44,12 +44,7 @@ export function VendorFormFinancialSection() {
         fastField
         inline
       >
-        <CurrencySelectList
-          name="currencyCode"
-          items={currencies}
-          disabled={Boolean(vendorId)}
-          fastField
-        />
+        <CurrencySelectList name="currencyCode" items={currencies} fastField />
       </FFormGroup>
 
       <VendorOpeningBalanceField />

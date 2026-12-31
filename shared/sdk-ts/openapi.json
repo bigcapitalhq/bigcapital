@@ -42629,6 +42629,10 @@
           "code": {
             "type": "string",
             "description": "Customer code"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code"
           }
         },
         "required": [
@@ -43205,6 +43209,10 @@
           "code": {
             "type": "string",
             "description": "Vendor code"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code"
           }
         }
       },

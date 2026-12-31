@@ -39,6 +39,7 @@ export interface ICustomerNewDTO extends IContactAddressDTO {
 
 export interface ICustomerEditDTO extends IContactAddressDTO {
   customerType: string;
+  currencyCode?: string;
 
   salutation?: string;
   firstName?: string;

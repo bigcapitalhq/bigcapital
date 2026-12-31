@@ -70,10 +70,14 @@ export class CreateEditVendorDTOService {
    * @returns {IVendorEditDTO}
    */
   public transformEditDTO = (vendorDTO: IVendorEditDTO) => {
-    const commonDTO = this.transformCommonDTO(vendorDTO);
+    const { currencyCode, ...restDTO } = vendorDTO;
+    const commonDTO = this.transformCommonDTO(restDTO);
+    const trimmedCurrencyCode =
+      typeof currencyCode === 'string' ? currencyCode.trim() : '';
 
     return {
       ...commonDTO,
+      ...(trimmedCurrencyCode ? { currencyCode: trimmedCurrencyCode } : {}),
     };
   };
 }

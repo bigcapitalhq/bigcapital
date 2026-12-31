@@ -28,7 +28,7 @@ import { useDateInputFormatter } from '@/hooks';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 export function CustomerFormFinancialSection() {
-  const { currencies, customerId, branches } = useCustomerFormContext();
+  const { currencies, branches } = useCustomerFormContext();
 
   // Sets the primary branch to form.
   useSetPrimaryBranchToForm();
@@ -45,11 +45,7 @@ export function CustomerFormFinancialSection() {
         fastField
         inline
       >
-        <CurrencySelectList
-          name="currencyCode"
-          items={currencies}
-          disabled={Boolean(customerId)}
-        />
+        <CurrencySelectList name="currencyCode" items={currencies} />
       </FFormGroup>
 
       <CustomerOpeningBalanceField />

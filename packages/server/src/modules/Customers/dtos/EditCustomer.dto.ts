@@ -68,4 +68,9 @@ export class EditCustomerDto extends ContactAddressDto {
   @IsOptional()
   @IsString()
   code?: string;
+
+  @ApiProperty({ required: false, description: 'Currency code' })
+  @IsOptional()
+  @IsString()
+  currencyCode?: string;
 }
