@@ -74,7 +74,7 @@ test.describe('financial reports', () => {
     });
 
     // An inventory item drives the sales/purchases-by-items + inventory
-    // valuation/item-details reports (they only count inventory transactions).
+    // valuation, summary and item details reports (they only count inventory transactions).
     const itemResult = await createItemViaApi(API_BASE, auth, {
       name: ITEM_NAME,
       type: 'inventory',
@@ -544,6 +544,50 @@ test.describe('financial reports', () => {
       ).toHaveAttribute('data-testid', `${path}-row--TOTAL`);
     });
   }
+
+  test('should render the Inventory summary report.', async ({ page }) => {
+    const prefix = 'inventory-summary';
+    const path = `/financial-reports/${prefix}?itemsIds=${itemId}`;
+    await page.goto(path);
+    await waitForReportPage(page, 'Inventory summary');
+    await waitForReportRows(page, prefix);
+
+    const item = `${prefix}-cell--ITEM--${itemId}`;
+    const total = `${prefix}-cell--TOTAL`;
+    await expect(page.getByTestId(`${prefix}-row--ITEM--${itemId}`)).toHaveText(
+      ITEM_NAME,
+    );
+    await expect(page.getByTestId(`${item}--opening_stock`)).toBeEmpty();
+    await expect(page.getByTestId(`${total}--opening_stock`)).toHaveText(
+      '0.00',
+    );
+    for (const row of [item, total]) {
+      await expect(page.getByTestId(`${row}--quantity_in`)).toHaveText('5.00');
+      await expect(page.getByTestId(`${row}--quantity_out`)).toHaveText('2.00');
+      await expect(page.getByTestId(`${row}--closing_stock`)).toHaveText(
+        '3.00',
+      );
+    }
+
+    const header = page.getByTitle('Item Name', { exact: true });
+    await header.hover();
+    await header.locator('[data-icon="chevron-down"]').click();
+    await page.getByRole('menuitem', { name: 'Sort Asc' }).click();
+    await expect(
+      page.getByTestId(new RegExp(`^${prefix}-row--`)).last(),
+    ).toHaveAttribute('data-testid', `${prefix}-row--TOTAL`);
+
+    // The next day starts with the previous closing stock and no new movements.
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const nextDay = formatLocalDate(tomorrow);
+    await page.goto(`${path}&fromDate=${nextDay}&toDate=${nextDay}`);
+    await waitForReportRows(page, prefix);
+    await expect(page.getByTestId(`${item}--opening_stock`)).toHaveText('3.00');
+    await expect(page.getByTestId(`${item}--quantity_in`)).toBeEmpty();
+    await expect(page.getByTestId(`${item}--quantity_out`)).toBeEmpty();
+    await expect(page.getByTestId(`${item}--closing_stock`)).toHaveText('3.00');
+  });
 
   test('should render the Inventory Item Details report.', async ({ page }) => {
     test.setTimeout(180_000);

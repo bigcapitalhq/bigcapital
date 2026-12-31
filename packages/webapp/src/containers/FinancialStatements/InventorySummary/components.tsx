@@ -9,10 +9,6 @@ import {
 import classNames from 'classnames';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { useInventorySummaryContext } from './InventorySummaryProvider';
-import type {
-  InventorySummaryXlsxQuery,
-  InventorySummaryCsvQuery,
-} from '@bigcapital/sdk-ts';
 import { AppToaster, If, Stack } from '@/components';
 import {
   useInventorySummaryCsvExport,
@@ -57,12 +53,8 @@ export const InventorySummarySheetExportMenu = () => {
     );
   };
 
-  const { mutateAsync: xlsxExport } = useInventorySummaryXlsxExport(
-    httpQuery as InventorySummaryXlsxQuery,
-  );
-  const { mutateAsync: csvExport } = useInventorySummaryCsvExport(
-    httpQuery as InventorySummaryCsvQuery,
-  );
+  const { mutateAsync: xlsxExport } = useInventorySummaryXlsxExport(httpQuery);
+  const { mutateAsync: csvExport } = useInventorySummaryCsvExport(httpQuery);
 
   const runExport = async (mutate: () => Promise<unknown>) => {
     const key = AppToaster.show({

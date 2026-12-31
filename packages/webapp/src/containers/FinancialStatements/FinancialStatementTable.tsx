@@ -183,7 +183,8 @@ const StatementDataTable = styled.div`
       .trial-balance,
       .sales-by-items,
       .purchases-by-items,
-      .inventory-valuation
+      .inventory-valuation,
+      .inventory-summary
     )
     .row_type--TOTAL,
   &.profit-loss .row_type--TOTAL.row-id--NET_INCOME,

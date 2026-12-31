@@ -102,6 +102,11 @@ const REPORTS: ReportConfig[] = [
     rowPrefix: 'inventory-valuation',
   },
   {
+    title: 'Inventory summary',
+    path: '/financial-reports/inventory-summary',
+    rowPrefix: 'inventory-summary',
+  },
+  {
     title: 'Inventory Item Details',
     path: '/financial-reports/inventory-item-details',
     rowPrefix: 'inventory-item-details',
@@ -245,6 +250,7 @@ function reportAmountSelector(prefix: string) {
     'customers-transactions',
     'vendors-transactions',
     'inventory-valuation',
+    'inventory-summary',
     'inventory-item-details',
     'sales-by-items',
     'purchases-by-items',

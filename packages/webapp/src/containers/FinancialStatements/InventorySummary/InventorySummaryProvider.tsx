@@ -1,7 +1,7 @@
-import { InventorySummaryTableQuery } from '@bigcapital/sdk-ts';
 import { createContext, useContext, useMemo } from 'react';
 import { transformFilterFormToQuery } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
+import type { InventorySummaryTableQuery } from '@bigcapital/sdk-ts';
 import { useInventorySummaryTable } from '@/hooks/query';
 
 type UseInventorySummaryTableResult = ReturnType<
@@ -25,13 +25,14 @@ const InventorySummaryContext = createContext<
   InventorySummaryContextValue | undefined
 >(undefined);
 
+/** Shares the inventory summary and its request filters with the table and exports. */
 function InventorySummaryProvider({
   query,
   ...props
 }: InventorySummaryProviderProps) {
-  // Transforms the sheet query to http query.
-  const httpQuery = useMemo(
-    () => transformFilterFormToQuery(query) as InventorySummaryTableQuery,
+  // Transform the sheet filters into the inventory summary request.
+  const httpQuery = useMemo<InventorySummaryTableQuery>(
+    () => transformFilterFormToQuery(query),
     [query],
   );
 
@@ -40,10 +41,9 @@ function InventorySummaryProvider({
     isFetching,
     isLoading,
     refetch,
-  } = useInventorySummaryTable(
-    { ...httpQuery },
-    { placeholderData: (prev) => prev },
-  );
+  } = useInventorySummaryTable(httpQuery, {
+    placeholderData: (previousData) => previousData,
+  });
 
   const provider: InventorySummaryContextValue = {
     inventorySummary,
@@ -59,6 +59,7 @@ function InventorySummaryProvider({
   );
 }
 
+/** Reads the active inventory summary and its export filters. */
 const useInventorySummaryContext = (): InventorySummaryContextValue => {
   const ctx = useContext(InventorySummaryContext);
   if (!ctx) throw new Error('InventorySummaryContext is not provided');
