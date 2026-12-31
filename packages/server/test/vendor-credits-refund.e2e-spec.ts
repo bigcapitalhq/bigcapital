@@ -1,6 +1,7 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
+import { authHeaders } from './_utils/gl';
 
 let vendorId;
 let itemId;
@@ -37,6 +38,17 @@ const findDepositAccount = (accounts) => {
   }
   return null;
 };
+
+/** Creates a vendor credit for the full line amount, optionally opened on save. */
+async function createVendorCredit(open: boolean): Promise<number> {
+  const res = await request(app.getHttpServer())
+    .post('/vendor-credits')
+    .set(authHeaders())
+    .send({ ...createVendorCreditRequest(), open })
+    .expect(201);
+
+  return res.body.id;
+}
 
 describe('Vendor Credits Refund (e2e)', () => {
   beforeAll(async () => {
@@ -82,7 +94,7 @@ describe('Vendor Credits Refund (e2e)', () => {
       .post('/vendor-credits')
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
-      .send(createVendorCreditRequest())
+      .send({ ...createVendorCreditRequest(), open: true })
       .expect(201);
     vendorCreditId = vendorCredit.body.id;
   });
@@ -141,5 +153,69 @@ describe('Vendor Credits Refund (e2e)', () => {
 
     expect(Number(vendorCredit.body.refunded_amount)).toBe(0);
     expect(Number(vendorCredit.body.credits_remaining)).toBe(1000);
+  });
+
+  /** Submits the same refund before and after opening the vendor credit. */
+  it('only refunds a vendor credit once it is published', async () => {
+    const api = request(app.getHttpServer());
+    const creditPath = `/vendor-credits/${await createVendorCredit(false)}`;
+
+    /** Refunds a partial amount of the vendor credit to the deposit account. */
+    const refundCredit = () =>
+      api
+        .post(`${creditPath}/refund`)
+        .set(authHeaders())
+        .send({ amount: 400, depositAccountId, date: '2025-01-01' });
+
+    /** Reads the saved vendor credit totals after each refund attempt. */
+    const getCredit = () => api.get(creditPath).set(authHeaders()).expect(200);
+
+    const rejected = await refundCredit().expect(400);
+    expect(rejected.body.errors[0].type).toBe('VENDOR_CREDIT_NOT_PUBLISHED');
+    await api.get(`${creditPath}/refund`).set(authHeaders()).expect(200, []);
+    const unchanged = await getCredit();
+    expect(Number(unchanged.body.refunded_amount)).toBe(0);
+    expect(Number(unchanged.body.credits_remaining)).toBe(1000);
+
+    await api.put(`${creditPath}/open`).set(authHeaders()).expect(200);
+    await refundCredit().expect(201);
+    const refunded = await getCredit();
+    expect(Number(refunded.body.refunded_amount)).toBe(400);
+    expect(Number(refunded.body.credits_remaining)).toBe(600);
+  });
+
+  /** Ensures the draft check wins even when the amount exceeds the remaining credit. */
+  it('rejects a draft vendor credit refund as not published when the amount exceeds its credit', async () => {
+    const api = request(app.getHttpServer());
+    const creditPath = `/vendor-credits/${await createVendorCredit(false)}`;
+
+    const rejected = await api
+      .post(`${creditPath}/refund`)
+      .set(authHeaders())
+      .send({ amount: 1500, depositAccountId, date: '2025-01-01' })
+      .expect(400);
+
+    expect(rejected.body.errors[0].type).toBe('VENDOR_CREDIT_NOT_PUBLISHED');
+    await api.get(`${creditPath}/refund`).set(authHeaders()).expect(200, []);
+  });
+
+  /** Keeps the remaining-credit guard in place for published vendor credits. */
+  it('rejects refunding more than the remaining credit of a published vendor credit', async () => {
+    const api = request(app.getHttpServer());
+    const creditPath = `/vendor-credits/${await createVendorCredit(true)}`;
+
+    const rejected = await api
+      .post(`${creditPath}/refund`)
+      .set(authHeaders())
+      .send({ amount: 1500, depositAccountId, date: '2025-01-01' })
+      .expect(400);
+
+    expect(rejected.body.errors[0].type).toBe(
+      'VENDOR_CREDIT_HAS_NO_CREDITS_REMAINING',
+    );
+    await api.get(`${creditPath}/refund`).set(authHeaders()).expect(200, []);
+    const credit = await api.get(creditPath).set(authHeaders()).expect(200);
+    expect(Number(credit.body.refunded_amount)).toBe(0);
+    expect(Number(credit.body.credits_remaining)).toBe(1000);
   });
 });
