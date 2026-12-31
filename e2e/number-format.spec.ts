@@ -244,6 +244,7 @@ function reportAmountSelector(prefix: string) {
     'ap-aging',
     'customers-transactions',
     'vendors-transactions',
+    'inventory-valuation',
     'inventory-item-details',
     'sales-by-items',
     'purchases-by-items',

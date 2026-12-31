@@ -16,7 +16,7 @@ type ColumnMatcher = (
   column: IndexedReportColumn,
 ) => FO.Option<ReportColumnOptions>;
 
-/** Reserves the first column for the item name on both report sheets. */
+/** Reserves the first column for the item name on item reports. */
 export function itemNameColumnAccessor(): ReportColumnOptions {
   return { size: 300, meta: { textAlign: 'left' } };
 }

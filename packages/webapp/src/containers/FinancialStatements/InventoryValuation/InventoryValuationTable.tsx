@@ -1,21 +1,17 @@
-import React from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
-import styled from 'styled-components';
-import { getReportRowTestId } from '../reportTestIds';
-import { useInventoryValuationColumns } from './dynamicColumns';
+import { FinancialStatementTable } from '../FinancialStatementTable';
+import { useStatementColumns } from '../statementColumns';
+import { dynamicColumns } from './dynamicColumns';
 import { useInventoryValuationContext } from './InventoryValuationProvider';
-import { ReportDataTable, FinancialSheet } from '@/components';
-import { TableStyle } from '@/constants';
-import { NS } from '@/constants/classes';
-import { tableRowTypesToClassnames } from '@/utils';
+import type { ColumnSizingState } from '@tanstack/react-table';
+import { FinancialSheet } from '@/components';
 
 interface InventoryValuationTableProps {
   companyName: string;
 }
 
-/**
- * Inventory valuation data table.
- */
+/** Shows quantities, asset values and average costs as of the selected date. */
 export function InventoryValuationTable({
   // #ownProps
   companyName,
@@ -23,66 +19,35 @@ export function InventoryValuationTable({
   // Inventory valuation context.
   const { inventoryValuation } = useInventoryValuationContext();
 
-  // Null-safe access for SDK opaque type.
-  const table = inventoryValuation?.table;
-  const meta = inventoryValuation?.meta;
+  // Allow for a missing SDK response while the report loads.
+  const { table, meta } = inventoryValuation ?? {};
 
   // Inventory valuation table columns.
-  const columns = useInventoryValuationColumns();
+  const columns = useStatementColumns(table, dynamicColumns);
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   return (
-    <InventoryValuationSheet
+    <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('inventory_valuation')}
       dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
     >
-      <InventoryValuationDataTable
+      <FinancialStatementTable
+        reportId="inventory-valuation"
+        accountColumn="item_name"
         columns={columns}
         data={table?.rows ?? []}
-        expandable={true}
-        expandToggleColumn={1}
-        expandColumnSpace={1}
-        sticky={true}
-        rowClassNames={tableRowTypesToClassnames}
-        rowTestId={getReportRowTestId('inventory-valuation')}
-        styleName={TableStyle.Constrant}
+        numFrozenColumns={1}
+        enableColumnResizing
+        state={{ columnSizing }}
+        onColumnSizingChange={setColumnSizing}
+        enableSorting
+        enableGhostCells
+        enableMultiSort={false}
         noResults={intl.get(
           'there_were_no_inventory_transactions_during_the_selected_date_range',
         )}
       />
-    </InventoryValuationSheet>
+    </FinancialSheet>
   );
 }
-
-const InventoryValuationSheet = styled(FinancialSheet)`
-  min-width: 850px;
-`;
-
-const InventoryValuationDataTable = styled(ReportDataTable)`
-  --color-table-text-color: #252a31;
-  --color-table-total-text-color: #000;
-  --color-table-total-border: #bbb;
-
-  .${NS}-dark & {
-    --color-table-text-color: var(--color-light-gray1);
-    --color-table-total-text-color: var(--color-light-gray4);
-    --color-table-total-border: var(--color-dark-gray5);
-  }
-
-  .table {
-    .tbody {
-      .tr .td {
-        border-bottom: 0;
-        padding-top: 0.4rem;
-        padding-bottom: 0.4rem;
-        color: var(--color-table-text-color);
-      }
-      .tr.row_type--TOTAL .td {
-        border-top: 1px solid var(--color-table-total-border);
-        border-bottom: 3px double var(--color-table-total-border);
-        font-weight: 500;
-        color: var(--color-table-total-text-color);
-      }
-    }
-  }
-`;

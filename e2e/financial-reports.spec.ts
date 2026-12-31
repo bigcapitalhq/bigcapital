@@ -471,6 +471,7 @@ test.describe('financial reports', () => {
       average: 'average_price',
       units: '2.00',
       rate: '100.00',
+      value: '200.00',
     },
     {
       title: 'Purchases by items',
@@ -480,11 +481,27 @@ test.describe('financial reports', () => {
       average: 'average_cost',
       units: '5.00',
       rate: '40.00',
+      value: '200.00',
+    },
+    {
+      title: 'Inventory valuation',
+      path: 'inventory-valuation',
+      quantity: 'quantity',
+      amount: 'valuation',
+      average: 'average',
+      units: '3.00',
+      rate: '40.00',
+      value: '120.00',
     },
   ]) {
-    const { title, path, quantity, amount, average, units, rate } = report;
+    const { title, path, quantity, amount, average, units, rate, value } =
+      report;
 
     test(`should render the ${title} report.`, async ({ page }) => {
+      if (path === 'inventory-valuation') {
+        test.setTimeout(180_000);
+        await waitForCostCompute(API_BASE, readApiAuth());
+      }
       await page.goto(`/financial-reports/${path}?itemsIds=${itemId}`);
       await waitForReportPage(page, title);
       await waitForReportRows(page, path);
@@ -494,17 +511,16 @@ test.describe('financial reports', () => {
       const item = `${path}-cell--ITEM--0`;
       const total = `${path}-cell--TOTAL`;
       await expect(page.getByTestId(`${item}--${quantity}`)).toHaveText(units);
-      await expect(page.getByTestId(`${item}--${amount}`)).toContainText(
-        '200.00',
-      );
+      await expect(page.getByTestId(`${item}--${amount}`)).toContainText(value);
       await expect(page.getByTestId(`${item}--${average}`)).toContainText(rate);
+      await expect(page.getByTestId(`${total}--${quantity}`)).toHaveText(units);
       await expect(page.getByTestId(`${total}--${amount}`)).toContainText(
-        '200.00',
+        value,
       );
       await expect(page.getByTestId(`${total}--${average}`)).toBeEmpty();
 
       // Resizing the frozen name header must also resize the item cells.
-      const header = page.getByTitle('Item name', { exact: true });
+      const header = page.getByTitle(/^Item name$/i);
       const handle = page
         .locator('.bp6-table-column-header-cell')
         .filter({ has: header })
@@ -528,12 +544,6 @@ test.describe('financial reports', () => {
       ).toHaveAttribute('data-testid', `${path}-row--TOTAL`);
     });
   }
-
-  test('should render the Inventory valuation report.', async ({ page }) => {
-    await page.goto('/financial-reports/inventory-valuation');
-    await waitForReportPage(page, 'Inventory valuation');
-    await waitForReportRows(page, 'inventory-valuation');
-  });
 
   test('should render the Inventory Item Details report.', async ({ page }) => {
     test.setTimeout(180_000);

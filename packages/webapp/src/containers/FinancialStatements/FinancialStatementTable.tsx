@@ -179,7 +179,13 @@ const StatementDataTable = styled.div`
   }
 
   .row_type--total,
-  &:is(.trial-balance, .sales-by-items, .purchases-by-items) .row_type--TOTAL,
+  &:is(
+      .trial-balance,
+      .sales-by-items,
+      .purchases-by-items,
+      .inventory-valuation
+    )
+    .row_type--TOTAL,
   &.profit-loss .row_type--TOTAL.row-id--NET_INCOME,
   &.cash-flow .row-id--CASH_END_PERIOD,
   .row_type--TOTAL.row-id--ASSETS,

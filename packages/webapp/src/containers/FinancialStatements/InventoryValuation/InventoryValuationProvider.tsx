@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { transformFilterFormToQuery } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
+import type { InventoryValuationTableQuery } from '@bigcapital/sdk-ts';
 import { useInventoryValuationTable } from '@/hooks/query';
 
 type UseInventoryValuationTableResult = ReturnType<
@@ -12,8 +13,7 @@ type InventoryValuationContextValue = {
   isFetching: boolean;
   isLoading: boolean;
   refetchSheet: UseInventoryValuationTableResult['refetch'];
-  httpQuery: Record<string, unknown>;
-  query: Record<string, unknown>;
+  httpQuery: InventoryValuationTableQuery;
 };
 
 type InventoryValuationProviderProps = {
@@ -32,9 +32,9 @@ function InventoryValuationProvider({
   query,
   ...props
 }: InventoryValuationProviderProps) {
-  // Transformes the filter form query to request query.
-  const httpQuery = useMemo(
-    () => transformFilterFormToQuery(query) as Record<string, unknown>,
+  // Share the transformed filters between the table, PDF and spreadsheet exports.
+  const httpQuery = useMemo<InventoryValuationTableQuery>(
+    () => transformFilterFormToQuery(query),
     [query],
   );
 
@@ -54,7 +54,6 @@ function InventoryValuationProvider({
     isFetching,
     refetchSheet: refetch,
     httpQuery,
-    query,
   };
 
   return (
@@ -64,6 +63,7 @@ function InventoryValuationProvider({
   );
 }
 
+/** Reads the current inventory valuation report and its request filters. */
 const useInventoryValuationContext = (): InventoryValuationContextValue => {
   const ctx = useContext(InventoryValuationContext);
   if (!ctx) {
