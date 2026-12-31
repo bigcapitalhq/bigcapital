@@ -1,4 +1,4 @@
-import { get, sumBy } from 'lodash';
+import { get } from 'lodash';
 import { flow } from 'fp-ts/function';
 import {
   ISalesByItemsReportQuery,
@@ -11,6 +11,7 @@ import { FinancialSheet } from '../../common/FinancialSheet';
 import { Item } from '@/modules/Items/models/Item';
 import { transformToMap } from '@/utils/transform-to-key';
 import { allPassedConditionsPass } from '@/utils/all-conditions-passed';
+import { decimalSumBy } from '@/utils/decimal-sum-by';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
 import {
   IFinancialReportMeta,
@@ -154,8 +155,17 @@ export class SalesByItemsReport extends FinancialSheet {
    * @returns {IInventoryValuationTotal}
    */
   private totalSection(items: ISalesByItemsItem[]): ISalesByItemsTotal {
-    const quantitySold = sumBy(items, (item) => item.quantitySold);
-    const soldCost = sumBy(items, (item) => item.soldCost);
+    // Sums exactly, so the totals don't depend on how they split into items.
+    const quantitySold = decimalSumBy(
+      items,
+      /** Picks the sold quantity of the item. */
+      (item) => item.quantitySold,
+    );
+    const soldCost = decimalSumBy(
+      items,
+      /** Picks the sold amount of the item. */
+      (item) => item.soldCost,
+    );
 
     return {
       quantitySold,
