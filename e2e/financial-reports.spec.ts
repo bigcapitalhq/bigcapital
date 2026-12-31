@@ -371,21 +371,50 @@ test.describe('financial reports', () => {
     });
   }
 
-  test('should render the Customers Balance Summary report.', async ({
-    page,
-  }) => {
-    await page.goto('/financial-reports/customers-balance-summary');
-    await waitForReportPage(page, 'Customers Balance Summary');
-    await waitForReportRows(page, 'customers-balance');
-  });
+  for (const { contact, name, amount } of [
+    { contact: 'Customer', name: CUSTOMER_NAME, amount: '220.00' },
+    { contact: 'Vendor', name: VENDOR_NAME, amount: '200.00' },
+  ]) {
+    const title = `${contact}s Balance Summary`;
+    const prefix = `${contact.toLowerCase()}s-balance`;
+    const type = contact.toUpperCase();
 
-  test('should render the Vendors Balance Summary report.', async ({
-    page,
-  }) => {
-    await page.goto('/financial-reports/vendors-balance-summary');
-    await waitForReportPage(page, 'Vendors Balance Summary');
-    await waitForReportRows(page, 'vendors-balance');
-  });
+    test(`should render the ${title} report.`, async ({ page }) => {
+      const id = contact === 'Customer' ? customerId : vendorId;
+      await page.goto(
+        `/financial-reports/${prefix}-summary?${contact.toLowerCase()}sIds[0]=${id}`,
+      );
+      await waitForReportPage(page, title);
+      await waitForReportRows(page, prefix);
+
+      const balance = `${prefix}-cell--${type}--0`;
+      const total = `${prefix}-cell--TOTAL`;
+      const percentage = page.getByTestId(`${balance}--percentage_of_column`);
+      await expect(page.getByTestId(`${prefix}-row--${type}`)).toHaveText(name);
+      await expect(page.getByTestId(`${balance}--total`)).toContainText(amount);
+      await expect(page.getByTestId(`${total}--total`)).toContainText(amount);
+      await expect(percentage).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Customize Report' }).click();
+      const drawer = page.getByTestId('financial-report-drawer');
+      await drawer.getByText('% of column', { exact: true }).click();
+      await drawer.getByRole('button', { name: 'Calculate report' }).click();
+      await expect(percentage).toHaveText('%100.00');
+      await expect(
+        page.getByTestId(`${total}--percentage_of_column`),
+      ).toHaveText('%100.00');
+      await expect(page.getByTestId(`${total}--total`)).toContainText(amount);
+
+      // The total stays below the selected contact in descending name order.
+      const header = page.getByTitle(`${contact} Name`, { exact: true });
+      await header.hover();
+      await header.locator('[data-icon="chevron-down"]').click();
+      await page.getByRole('menuitem', { name: 'Sort Desc' }).click();
+      await expect(
+        page.getByTestId(new RegExp(`^${prefix}-row--`)).last(),
+      ).toHaveAttribute('data-testid', `${prefix}-row--TOTAL`);
+    });
+  }
 
   for (const report of [
     {

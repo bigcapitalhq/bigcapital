@@ -18,7 +18,7 @@ function VendorsBalanceSummaryBodyJSX() {
       {isVendorsBalanceLoading ? (
         <FinancialSheetSkeleton />
       ) : (
-        <VendorsBalanceSummaryTable organizationName={organizationName} />
+        <VendorsBalanceSummaryTable companyName={organizationName} />
       )}
     </FinancialReportBody>
   );

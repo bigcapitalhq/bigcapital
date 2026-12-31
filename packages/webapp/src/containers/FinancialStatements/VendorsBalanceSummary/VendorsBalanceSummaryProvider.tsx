@@ -1,7 +1,8 @@
-import { VendorBalanceTableQuery } from '@bigcapital/sdk-ts';
+import { keepPreviousData } from '@tanstack/react-query';
 import React, { createContext, useContext, useMemo } from 'react';
 import { transformFilterFormToQuery } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
+import type { VendorBalanceTableQuery } from '@bigcapital/sdk-ts';
 import { useVendorsBalanceSummaryReport } from '@/hooks/query';
 
 type UseVendorsBalanceSummaryResult = ReturnType<
@@ -9,11 +10,11 @@ type UseVendorsBalanceSummaryResult = ReturnType<
 >;
 
 interface VendorsBalanceSummaryContextValue {
-  VendorBalanceSummary: UseVendorsBalanceSummaryResult['data'];
+  vendorBalanceSummary: UseVendorsBalanceSummaryResult['data'];
   isVendorsBalanceLoading: boolean;
   isVendorsBalanceFetching: boolean;
   refetch: UseVendorsBalanceSummaryResult['refetch'];
-  httpQuery: Record<string, unknown>;
+  httpQuery: VendorBalanceTableQuery;
 }
 
 interface VendorsBalanceSummaryProviderProps {
@@ -31,24 +32,25 @@ function VendorsBalanceSummaryProvider({
   filter,
   ...props
 }: VendorsBalanceSummaryProviderProps & { children?: React.ReactNode }) {
-  const httpQuery = useMemo(
-    () => transformFilterFormToQuery(filter) as VendorBalanceTableQuery,
+  const httpQuery = useMemo<VendorBalanceTableQuery>(
+    /** Converts the selected filters once for the report and its exports. */
+    () => transformFilterFormToQuery(filter),
     [filter],
   );
 
   // Fetching vendors balance summary report based on the given query.
   const {
-    data: VendorBalanceSummary,
+    data: vendorBalanceSummary,
     isLoading: isVendorsBalanceLoading,
     isFetching: isVendorsBalanceFetching,
     refetch,
   } = useVendorsBalanceSummaryReport(httpQuery, {
-    placeholderData: (prev) => prev,
+    placeholderData: keepPreviousData,
   });
 
   // Provider.
   const provider: VendorsBalanceSummaryContextValue = {
-    VendorBalanceSummary,
+    vendorBalanceSummary,
     isVendorsBalanceLoading,
     isVendorsBalanceFetching,
     refetch,
@@ -62,6 +64,7 @@ function VendorsBalanceSummaryProvider({
   );
 }
 
+/** Reads the vendor balance report and its active filters. */
 const useVendorsBalanceSummaryContext =
   (): VendorsBalanceSummaryContextValue => {
     const ctx = useContext(VendorsBalanceSummaryContext);

@@ -42,10 +42,13 @@ export const getReportCellTestId =
       prefix === 'inventory-item-details'
         ? row.id
         : undefined;
-    // Aging and item reports omit record IDs, so distinguish their cells by row index.
-    const id =
-      getRowId(row) ??
-      (type === 'contact' || type === 'ITEM' ? row.index : transactionRowId);
+    // Aging, balance and item reports omit record IDs, so distinguish their cells by row index.
+    const indexedRow =
+      type === 'contact' ||
+      type === 'ITEM' ||
+      (prefix === 'customers-balance' && type === 'CUSTOMER') ||
+      (prefix === 'vendors-balance' && type === 'VENDOR');
+    const id = getRowId(row) ?? (indexedRow ? row.index : transactionRowId);
     const column = cell?.column?.key ?? cell?.column?.id ?? '';
     return `${prefix}-cell--${type}${id !== undefined ? `--${id}` : ''}--${column}`;
   };

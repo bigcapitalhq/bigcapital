@@ -247,6 +247,8 @@ function reportAmountSelector(prefix: string) {
     'cash-flow',
     'ar-aging',
     'ap-aging',
+    'customers-balance',
+    'vendors-balance',
     'customers-transactions',
     'vendors-transactions',
     'inventory-valuation',

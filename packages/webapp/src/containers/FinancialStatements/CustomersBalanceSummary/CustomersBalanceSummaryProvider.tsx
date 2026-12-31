@@ -1,6 +1,8 @@
-import React, { createContext, useContext } from 'react';
+import { keepPreviousData } from '@tanstack/react-query';
+import React, { createContext, useContext, useMemo } from 'react';
 import { transformFilterFormToQuery } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
+import type { CustomerBalanceTableQuery } from '@bigcapital/sdk-ts';
 import { useCustomerBalanceSummaryReport } from '@/hooks/query';
 
 type UseCustomerBalanceSummaryResult = ReturnType<
@@ -8,12 +10,11 @@ type UseCustomerBalanceSummaryResult = ReturnType<
 >;
 
 type CustomersBalanceSummaryContextValue = {
-  CustomerBalanceSummary: UseCustomerBalanceSummaryResult['data'];
+  customerBalanceSummary: UseCustomerBalanceSummaryResult['data'];
   isCustomersBalanceFetching: boolean;
   isCustomersBalanceLoading: boolean;
   refetch: UseCustomerBalanceSummaryResult['refetch'];
-  query: Record<string, unknown>;
-  httpQuery: Record<string, unknown>;
+  httpQuery: CustomerBalanceTableQuery;
 };
 
 type CustomersBalanceSummaryProviderProps = {
@@ -32,27 +33,27 @@ function CustomersBalanceSummaryProvider({
   filter,
   ...props
 }: CustomersBalanceSummaryProviderProps) {
-  const query = React.useMemo(
-    () => transformFilterFormToQuery(filter) as Record<string, unknown>,
+  const httpQuery = useMemo<CustomerBalanceTableQuery>(
+    /** Converts the selected filters once for the report and its exports. */
+    () => transformFilterFormToQuery(filter),
     [filter],
   );
 
   const {
-    data: CustomerBalanceSummary,
+    data: customerBalanceSummary,
     isLoading: isCustomersBalanceLoading,
     isFetching: isCustomersBalanceFetching,
     refetch,
-  } = useCustomerBalanceSummaryReport(query, {
-    placeholderData: (prev) => prev,
+  } = useCustomerBalanceSummaryReport(httpQuery, {
+    placeholderData: keepPreviousData,
   });
 
   const provider: CustomersBalanceSummaryContextValue = {
-    CustomerBalanceSummary,
+    customerBalanceSummary,
     isCustomersBalanceFetching,
     isCustomersBalanceLoading,
     refetch,
-    query,
-    httpQuery: query,
+    httpQuery,
   };
   return (
     <FinancialReportPage name={'customers-balance-summary'}>
@@ -61,6 +62,7 @@ function CustomersBalanceSummaryProvider({
   );
 }
 
+/** Reads the customer balance report and its active filters. */
 const useCustomersBalanceSummaryContext =
   (): CustomersBalanceSummaryContextValue => {
     const ctx = useContext(CustomersBalanceSummaryContext);

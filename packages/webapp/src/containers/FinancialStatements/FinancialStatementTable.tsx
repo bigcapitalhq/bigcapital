@@ -43,7 +43,7 @@ function statementRowId(
   index: number,
   parent?: { id: string },
 ) {
-  // Cash Flow subtotals, aging contacts, items and contact transactions omit row IDs.
+  // Cash Flow subtotals, contact reports and item reports can omit row IDs.
   if (row.id == null)
     return `${parent?.id ?? 'root'}-${row.rowTypes[0]}-${index}`;
   return `${row.rowTypes[0]}-${row.id}`;
@@ -183,6 +183,8 @@ const StatementDataTable = styled.div`
   .row_type--Total,
   &:is(
       .trial-balance,
+      .customers-balance,
+      .vendors-balance,
       .sales-by-items,
       .purchases-by-items,
       .inventory-valuation,
