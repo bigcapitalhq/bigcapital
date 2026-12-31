@@ -250,8 +250,9 @@ export class ItemEntryDto {
   discountFormatted?: string;
 
   @ApiProperty({
-    description: 'Formatted total of the item entry',
-    example: '$118.00',
+    description:
+      'Formatted total of the item entry after its discount, without tax on tax-exclusive entries',
+    example: '$100.00',
     required: false,
   })
   totalFormatted?: string;
