@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { faker } from '@faker-js/faker';
 import {
   createCustomerViaApi,
@@ -46,6 +46,28 @@ async function waitForReportRows(page: Page, prefix: string) {
   await expect(
     page.getByTestId(new RegExp(`^${prefix}-row--`)).first(),
   ).toBeVisible({ timeout: 30_000 });
+}
+
+/** Drags a report header and checks that its data cells follow the new width. */
+async function expectColumnResize(page: Page, title: Locator, cell: Locator) {
+  const header = page.locator('.bp6-table-column-header-cell').filter({
+    has: title,
+  });
+  const handle = header.locator('.bp6-table-resize-vertical');
+  await handle.hover();
+  const width = (await cell.boundingBox())!.width;
+  const box = (await handle.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await cell.boundingBox())?.width)
+    .toBeGreaterThan(width);
+  expect((await header.boundingBox())!.width).toBe(
+    (await cell.boundingBox())!.width,
+  );
 }
 
 test.describe('financial reports', () => {
@@ -119,6 +141,11 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'trial-balance');
 
     const debit = page.getByTitle('Debit', { exact: true });
+    await expectColumnResize(
+      page,
+      debit,
+      page.getByTestId(/^trial-balance-cell--.*--debit$/).first(),
+    );
     await debit.hover();
     await debit.locator('[data-icon="chevron-down"]').click();
     const sortedReport = page.waitForResponse((response) => {
@@ -192,6 +219,7 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'general-ledger');
 
     const account = page.getByTestId('general-ledger-row--ACCOUNT').first();
+    await expectColumnResize(page, page.getByTitle(/^Date$/i), account);
     const toggle = account.getByRole('button');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await toggle.click();
@@ -274,6 +302,11 @@ test.describe('financial reports', () => {
     await page.goto('/financial-reports/journal-sheet');
     await waitForReportPage(page, 'Journal Sheet');
     await waitForReportRows(page, 'journal');
+    await expectColumnResize(
+      page,
+      page.getByTitle(/^Date$/i),
+      page.getByTestId(/^journal-row--/).first(),
+    );
   });
 
   test('should customize the journal report accounting basis through the filter drawer.', async ({
@@ -552,19 +585,7 @@ test.describe('financial reports', () => {
 
       // Resizing the frozen name header must also resize the item cells.
       const header = page.getByTitle(/^Item name$/i);
-      const handle = page
-        .locator('.bp6-table-column-header-cell')
-        .filter({ has: header })
-        .locator('.bp6-table-resize-vertical');
-      const width = (await itemName.boundingBox())!.width;
-      await handle.hover();
-      const { x, y } = (await handle.boundingBox())!;
-      await page.mouse.down();
-      await page.mouse.move(x + 42, y + 15, { steps: 5 });
-      await page.mouse.up();
-      await expect
-        .poll(async () => (await itemName.boundingBox())?.width)
-        .toBeGreaterThan(width);
+      await expectColumnResize(page, header, itemName);
 
       // Sorting the blank name of the total must not move it above the item.
       await header.hover();
@@ -836,6 +857,11 @@ test.describe('financial reports', () => {
     await expect(page.getByTestId('audit-log-row').first()).toBeVisible({
       timeout: 30_000,
     });
+    await expectColumnResize(
+      page,
+      page.getByTitle(/^Time$/i),
+      page.getByTestId('audit-log-row').first(),
+    );
 
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     const action = page.locator('.bp6-form-group').filter({

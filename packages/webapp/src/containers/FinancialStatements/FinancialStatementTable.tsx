@@ -7,6 +7,7 @@ import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getReportCellTestId, getReportRowTestId } from './reportTestIds';
 import { statementAmount, statementCellClassName } from './statementCells';
+import { useReportColumnSizing } from './useReportColumnSizing';
 import type { components } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
 import { DASHBOARD_ROW_EXPANDER_ICON_PROPS } from '@/components/Datatable/blueprintTable';
@@ -85,8 +86,10 @@ export function FinancialStatementTable({
   htmlProps,
   initialExpansionDepth = 0,
   noResults,
+  state,
   ...tableProps
 }: FinancialStatementTableProps) {
+  const sizingProps = useReportColumnSizing(state);
   const rowTestId = getReportRowTestId(reportId);
   const cellTestId = getReportCellTestId(reportId);
   const expanded = useMemo(
@@ -122,11 +125,11 @@ export function FinancialStatementTable({
               : cellTestId(cell.row, cell),
         })}
         enableRowHeader={false}
-        enableColumnResizing={false}
         autoHeight
         enableRowVirtualization
         rowHeight={30}
         overscanRowCount={12}
+        {...sizingProps}
         {...tableProps}
       />
       {!data.length && (

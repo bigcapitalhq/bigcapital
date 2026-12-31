@@ -4,6 +4,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
+import { useReportColumnSizing } from '../useReportColumnSizing';
 import { useAuditLogContext } from './AuditLogProvider';
 import type { AuditLogsResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
@@ -14,7 +15,7 @@ type AuditLogRow = AuditLogsResponse['data'][number];
 
 const column = createColumnHelper<BP_TableFeatures, AuditLogRow>();
 
-/** Maps the audit log fields to localized, fixed-width columns. */
+/** Maps the audit log fields to localized columns with initial widths. */
 function useAuditLogTableColumns() {
   return useMemo(
     () =>
@@ -54,6 +55,7 @@ export function AuditLogTable() {
   const { auditLogs, hasNextPage, handleObserverInteract } =
     useAuditLogContext();
   const columns = useAuditLogTableColumns();
+  const sizingProps = useReportColumnSizing();
 
   return (
     <FinancialSheet fullWidth currentDate={false}>
@@ -69,7 +71,7 @@ export function AuditLogTable() {
             title: column.id === 'summary' ? row.original.summary : undefined,
           })}
           enableRowHeader={false}
-          enableColumnResizing={false}
+          {...sizingProps}
           enableSorting
           enableMultiSort={false}
           autoHeight
