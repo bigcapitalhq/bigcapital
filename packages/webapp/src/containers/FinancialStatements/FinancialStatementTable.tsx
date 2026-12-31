@@ -1,4 +1,3 @@
-import { isNegativeAmount } from '@bigcapital/utils';
 import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import { sortFn_alphanumeric } from '@tanstack/react-table';
@@ -7,11 +6,11 @@ import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getReportCellTestId, getReportRowTestId } from './reportTestIds';
+import { statementAmount, statementCellClassName } from './statementCells';
 import type { components } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
 import { DASHBOARD_ROW_EXPANDER_ICON_PROPS } from '@/components/Datatable/blueprintTable';
 import { NS } from '@/constants/classes';
-import { tableRowTypesToClassnames } from '@/utils';
 
 export type StatementRow = components['schemas']['FinancialTableRowDto'];
 export type FinancialStatementColumn =
@@ -30,10 +29,17 @@ const defaultColumn: FinancialStatementTableProps['defaultColumn'] = {
     const totalOrder =
       Number(left.original.rowTypes[0]?.toLowerCase() === 'total') -
       Number(right.original.rowTypes[0]?.toLowerCase() === 'total');
-    if (!totalOrder) return sortFn_alphanumeric(left, right, columnId);
-
     const column = left.table.getColumn(columnId);
-    return column?.getIsSorted() === 'desc' ? -totalOrder : totalOrder;
+    if (totalOrder) {
+      return column?.getIsSorted() === 'desc' ? -totalOrder : totalOrder;
+    }
+    if (column?.columnDef.meta?.tabularNums) {
+      return (
+        statementAmount(left.getValue(columnId)) -
+        statementAmount(right.getValue(columnId))
+      );
+    }
+    return sortFn_alphanumeric(left, right, columnId);
   },
 };
 
@@ -105,17 +111,12 @@ export function FinancialStatementTable({
         rowExpanderIconProps={DASHBOARD_ROW_EXPANDER_ICON_PROPS}
         rowExpanderButtonProps={(row) => ({
           'aria-label': row.getValue<string>(accountColumn),
-          'data-testid': 'expand-toggle',
+          'data-testId': 'expand-toggle',
         })}
         getCellProps={(cell) => ({
-          className: classNames(tableRowTypesToClassnames(cell.row), {
-            // Transaction references can look like amounts, e.g. a bill numbered "-42".
-            'is-negative-amount':
-              cell.column.columnDef.meta?.tabularNums &&
-              isNegativeAmount(cell.getValue()),
-          }),
+          className: statementCellClassName(cell),
           'data-expanded': cell.row.getIsExpanded() || undefined,
-          'data-testid':
+          'data-testId':
             cell.column.id === accountColumn
               ? rowTestId(cell.row)
               : cellTestId(cell.row, cell),

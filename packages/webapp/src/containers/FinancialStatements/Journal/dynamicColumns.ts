@@ -78,7 +78,7 @@ function dynamicColumnMatchers(onViewDetail: ViewDetail): ColumnMatcher[] {
     // Description column accessor (muted text in wrapped cell).
     when(isColumnKey('description'), () => ({
       size: 225,
-      meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+      meta: { bodyCellInnerClassName: `cell-inner ${CLASSES.TEXT_MUTED}` },
     })),
     // Account code column accessor.
     when(isColumnKey('account_code'), () => ({ size: 105 })),
@@ -111,7 +111,8 @@ export function dynamicColumns(
       accessorFn: (row) => row.cells[cellIndex]?.value ?? '',
       ...options,
       meta: {
-        bodyCellClassName: column.key,
+        bodyCellClassName: `td ${column.key}`,
+        bodyCellInnerClassName: 'cell-inner',
         verticalAlign: 'middle',
         ...options.meta,
       },

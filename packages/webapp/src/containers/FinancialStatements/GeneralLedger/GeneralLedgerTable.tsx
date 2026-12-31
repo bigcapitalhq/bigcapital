@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getReportRowTestId } from '../reportTestIds';
+import { statementCellClassName } from '../statementCells';
 import { useGeneralLedgerTableColumns } from './dynamicColumns';
 import { useGeneralLedgerContext } from './GeneralLedgerProvider';
 import type { GeneralLedgerRow } from './dynamicColumns';
@@ -14,7 +15,6 @@ import { DASHBOARD_ROW_EXPANDER_ICON_PROPS } from '@/components/Datatable/bluepr
 import { NS } from '@/constants/classes';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { handleViewTransactionDetail } from '@/containers/FinancialStatements/utils/transactionDrawer';
-import { tableRowTypesToClassnames } from '@/utils';
 
 const rowTestId = getReportRowTestId('general-ledger');
 
@@ -75,11 +75,13 @@ function GeneralLedgerTableInner({
           rowExpanderButtonProps={(row) => ({
             'aria-label': row.getValue<string>('date'),
           })}
-          getCellProps={({ row, column }) => ({
-            className: tableRowTypesToClassnames(row),
-            'data-expanded': row.getIsExpanded() || undefined,
-            'data-testid':
-              column.id === columns[0]?.id ? rowTestId(row) : undefined,
+          getCellProps={(cell) => ({
+            className: statementCellClassName(cell),
+            'data-expanded': cell.row.getIsExpanded() || undefined,
+            'data-testId':
+              cell.column.id === columns[0]?.id
+                ? rowTestId(cell.row)
+                : undefined,
           })}
           enableRowHeader={false}
           enableSorting={false}

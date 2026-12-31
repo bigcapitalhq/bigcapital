@@ -781,6 +781,63 @@ test.describe('number format', () => {
     ).toEqual([]);
   });
 
+  for (const [title, path, endpoint] of [
+    ['Journal Sheet', 'journal-sheet', 'journal'],
+    ['General Ledger', 'general-ledger', 'general-ledger'],
+  ]) {
+    test(`should highlight negative amounts but leave references unchanged in the ${title} report.`, async ({
+      page,
+    }) => {
+      // Include a numeric-looking reference alongside both negative formats.
+      await page.route(`**/api/reports/${endpoint}?*`, async (route) => {
+        const response = await route.fetch();
+        const report = await response.json();
+        const values: Record<string, string> = {
+          transaction_number: '-42',
+          reference_number: '-42',
+          debit: '-20.00',
+          credit: '100.00',
+          running_balance: '(AED1,200.50)',
+        };
+        const cells = report.table.columns.map(({ key }: { key: string }) => ({
+          key,
+          value: values[key] ?? '',
+        }));
+        report.table.rows = [
+          {
+            row_types: [endpoint === 'journal' ? 'ENTRY' : 'TRANSACTION'],
+            cells,
+          },
+        ];
+        await route.fulfill({ response, json: report });
+      });
+      await page.goto(withShowInRed(`/financial-reports/${path}`));
+      await waitForReportPage(page, title);
+      const debit = page.getByText('-20.00', { exact: true });
+      const credit = page.getByText('100.00', { exact: true });
+      await expect(debit).toHaveCSS('color', NEGATIVE_RED_DARK);
+      if (endpoint === 'general-ledger') {
+        await expect(
+          page.getByText('(AED1,200.50)', { exact: true }),
+        ).toHaveCSS('color', NEGATIVE_RED_DARK);
+      }
+      const normalColour = await credit.evaluate(
+        (el) => getComputedStyle(el).color,
+      );
+      expect(normalColour).not.toBe(NEGATIVE_RED_DARK);
+      await expect(page.getByText('-42', { exact: true })).toHaveCSS(
+        'color',
+        normalColour,
+      );
+
+      await openNumberFormat(page);
+      await toggleSwitch(page, 'Show negative in red.');
+      await submitNumberFormat(page);
+      await expect(page).toHaveURL(/numberFormat%5BshowInRed%5D=false/);
+      await expect(debit).toHaveCSS('color', normalColour);
+    });
+  }
+
   for (const report of ROW_BEARING_REPORTS) {
     test(`should show only the negative amounts in red in the ${report.title} report.`, async ({
       page,

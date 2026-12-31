@@ -714,6 +714,60 @@ test.describe('financial reports', () => {
     await expect(name).toHaveCount(0);
   });
 
+  test('should sort Sales Tax Liability amounts numerically with the total last.', async ({
+    page,
+  }) => {
+    // The report sends formatted cells, including an empty string for a hidden zero.
+    const amounts = [
+      '(AED1,200.50)',
+      '-100.00',
+      '-20.00',
+      '',
+      '900.00',
+      '1,200.00',
+    ];
+    await page.route(
+      '**/api/reports/sales-tax-liability-summary*',
+      async (route) => {
+        const response = await route.fetch();
+        const report = await response.json();
+        const { columns, rows } = report.table;
+        const amountIndex = columns.findIndex(
+          (column: { key: string }) => column.key === 'taxableAmount',
+        );
+        const total = rows.at(-1);
+        /** Gives each rate a distinct balance without changing the server's column layout. */
+        const rate = (id: number) => {
+          const cells = [...rows[0].cells];
+          cells[amountIndex] = { ...cells[amountIndex], value: amounts[id] };
+          return { ...rows[0], id, cells };
+        };
+        report.table.rows = [4, 1, 5, 3, 0, 2].map(rate).concat(total);
+        await route.fulfill({ response, json: report });
+      },
+    );
+    await page.goto(
+      '/financial-reports/sales-tax-liability-summary?basis=accrual',
+    );
+    const header = page.getByTitle('Taxable Amount', { exact: true });
+    const values = page.getByTestId(
+      /^sales-tax-liability-cell--TaxRate--\d+--taxableAmount$/,
+    );
+    for (const order of ['Asc', 'Desc']) {
+      await header.hover();
+      await header.locator('[data-icon="chevron-down"]').click();
+      const sort = page.getByRole('menuitem', { name: `Sort ${order}` });
+      await sort.click();
+      await expect(sort).toHaveCount(0);
+      await expect(values).toHaveText(
+        order === 'Asc' ? amounts : [...amounts].reverse(),
+      );
+      await expect(
+        page.getByTestId(/^sales-tax-liability-row--/).last(),
+      ).toHaveAttribute('data-testId', 'sales-tax-liability-row--Total');
+    }
+  });
+
   test('should render the Realized Gain or Loss report page.', async ({
     page,
   }) => {

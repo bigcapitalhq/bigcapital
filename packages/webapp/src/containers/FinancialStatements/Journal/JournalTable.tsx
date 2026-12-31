@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getReportRowTestId } from '../reportTestIds';
+import { statementCellClassName } from '../statementCells';
 import { useJournalSheetColumns } from './dynamicColumns';
 import { useJournalSheetContext } from './JournalProvider';
 import type { JournalRow } from './dynamicColumns';
@@ -13,7 +14,6 @@ import { FinancialSheet } from '@/components';
 import { NS } from '@/constants/classes';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { handleViewTransactionDetail } from '@/containers/FinancialStatements/utils/transactionDrawer';
-import { tableRowTypesToClassnames } from '@/utils';
 
 const rowTestId = getReportRowTestId('journal');
 
@@ -60,10 +60,12 @@ function JournalTableInner({
           htmlProps={{ className: 'table--finance' }}
           columns={columns}
           data={table?.rows ?? []}
-          getCellProps={({ row, column }) => ({
-            className: tableRowTypesToClassnames(row),
-            'data-testid':
-              column.id === columns[0]?.id ? rowTestId(row) : undefined,
+          getCellProps={(cell) => ({
+            className: statementCellClassName(cell),
+            'data-testId':
+              cell.column.id === columns[0]?.id
+                ? rowTestId(cell.row)
+                : undefined,
           })}
           enableRowHeader={false}
           enableSorting={false}

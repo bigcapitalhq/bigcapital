@@ -101,7 +101,7 @@ function dynamicColumnMatchers(
     // Description column accessor (muted text in wrapped cell).
     when(isColumnKey('description'), () => ({
       size: 200,
-      meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+      meta: { bodyCellInnerClassName: `cell-inner ${CLASSES.TEXT_MUTED}` },
     })),
     when(isColumnKey('account_name'), () => ({ size: 225 })),
     when(isColumnKey('credit'), numericColumnAccessor),
@@ -135,7 +135,8 @@ export function dynamicColumns(
       accessorFn: (row) => row.cells[cellIndex]?.value ?? '',
       ...options,
       meta: {
-        bodyCellClassName: column.key,
+        bodyCellClassName: `td ${column.key}`,
+        bodyCellInnerClassName: 'cell-inner',
         verticalAlign: 'middle',
         ...options.meta,
       },
