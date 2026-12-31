@@ -95,6 +95,7 @@ import { AuthModule } from '../Auth/Auth.module';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { LoopsModule } from '../Loops/Loops.module';
 import { AttachmentsModule } from '../Attachments/Attachment.module';
+import { DocumentInboxModule } from '../DocumentInbox/DocumentInbox.module';
 import { S3Module } from '../S3/S3.module';
 import { ExportModule } from '../Export/Export.module';
 import { ImportModule } from '../Import/Import.module';
@@ -275,6 +276,7 @@ import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.
     SalesChannelsModule,
     LoopsModule,
     AttachmentsModule,
+    DocumentInboxModule,
     S3Module,
     ExportModule,
     ImportModule,

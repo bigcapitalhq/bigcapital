@@ -16,6 +16,7 @@ import { DeleteWorkspaceQueue } from './Workspaces.types';
 import { OrganizationModule } from '@/modules/Organization/Organization.module';
 import { FeaturesModule } from '@/modules/Features/Features.module';
 import { MailSendersModule } from '@/modules/MailSenders/MailSenders.module';
+import { DocumentInboxModule } from '@/modules/DocumentInbox/DocumentInbox.module';
 import { InjectSystemModel } from '@/modules/System/SystemModels/SystemModels.module';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
 import { SystemUser } from '@/modules/System/models/SystemUser';
@@ -38,6 +39,7 @@ import { AnalyticsCoreModule } from '@/modules/Analytics/AnalyticsCore.module';
     TenantDBManagerModule,
     FeaturesModule,
     MailSendersModule,
+    DocumentInboxModule,
     OrganizationModule,
     SocketModule,
     S3Module,

@@ -20,6 +20,7 @@ import { documentCategory } from './documentDetails';
 import { DocumentPreview } from './DocumentPreview';
 import styles from './Documents.module.scss';
 import { DocumentsBulkActions } from './DocumentsBulkActions';
+import { DocumentInbox } from './inbox/DocumentInbox';
 import { useDocumentUploads } from './useDocumentUploads';
 import type { TableQuery } from '@/store/store.types';
 import type { AttachmentDocument } from '@bigcapital/sdk-ts';
@@ -36,7 +37,10 @@ import { TABLES } from '@/constants/tables';
 import { TransactionDetailDrawers } from '@/containers/FinancialStatements/TransactionDetailDrawers';
 import { useAbilityContext, useDateInputFormatter } from '@/hooks';
 import { useAttachments } from '@/hooks/query/attachments';
-import { useAuthOrganizationId } from '@/hooks/state/authentication';
+import {
+  useAuthOrganizationId,
+  useAuthUserId,
+} from '@/hooks/state/authentication';
 
 const column = createColumnHelper<BP_TableFeatures, AttachmentDocument>();
 const DocumentsTable = createDashboardListTable<
@@ -114,7 +118,9 @@ function useDocumentColumns(width: number) {
  * Keep file selections and previews local to the active workspace.
  */
 export default function DocumentsPage() {
-  return <DocumentsList key={useAuthOrganizationId()} />;
+  const workspace = useAuthOrganizationId();
+  const user = useAuthUserId();
+  return <DocumentsList key={workspace + '-' + user} />;
 }
 
 /**
@@ -233,6 +239,10 @@ function DocumentsList() {
                 onClick={open}
                 text={intl.get('documents.upload')}
               />
+              {ability.can(
+                AttachmentAction.View,
+                AbilitySubject.Attachment,
+              ) && <DocumentInbox onFiled={showNewest} />}
               {uploading && (
                 <span className={styles.uploadStatus} role="status">
                   <Spinner size={14} />

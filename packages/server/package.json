@@ -139,6 +139,7 @@
     "sharp": "^0.32.6",
     "socket.io": "^4.8.1",
     "strategy": "^1.1.1",
+    "standardwebhooks": "1.4.2",
     "stripe": "^16.10.0",
     "twilio": "^5.5.0",
     "uniqid": "^5.2.0",

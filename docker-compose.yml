@@ -88,8 +88,20 @@ services:
       restart_policy:
         condition: unless-stopped
 
+  # Optional local scanner for inbound document attachments.
+  clamav:
+    image: clamav/clamav:1.5
+    profiles: ['document-inbox']
+    ports:
+      - '127.0.0.1:3310:3310'
+    volumes:
+      - clamav:/var/lib/clamav
+
 # Volumes
 volumes:
+  clamav:
+    name: bigcapital_dev_clamav
+
   mysql:
     name: bigcapital_dev_mysql
     driver: local

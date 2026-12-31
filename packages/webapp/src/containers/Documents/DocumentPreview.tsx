@@ -29,7 +29,13 @@ interface DocumentPreviewProps {
 /**
  * Embed recognized PDFs and raster images or show a bounded, escaped text preview.
  */
-function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
+export function FilePreview({
+  blob,
+  file,
+}: {
+  blob: Blob;
+  file: Pick<AttachmentDocument, 'originName' | 'mimeType'>;
+}) {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
   const isPdf =

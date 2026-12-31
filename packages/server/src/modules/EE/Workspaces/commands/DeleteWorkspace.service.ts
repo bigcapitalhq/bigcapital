@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { MailSendersService } from '@/modules/MailSenders/MailSenders.service';
+import { InboxCleanup } from '@/modules/DocumentInbox/InboxCleanup.service';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { TenantDBManager } from '@/modules/TenantDBManager/TenantDBManager';
@@ -18,6 +19,7 @@ export class DeleteWorkspaceService {
     private readonly tenantModel: typeof TenantModel,
     private readonly tenantDBManager: TenantDBManager,
     private readonly mailSenders: MailSendersService,
+    private readonly inboxCleanup: InboxCleanup,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
@@ -43,6 +45,7 @@ export class DeleteWorkspaceService {
     // The deletion worker has selected the target workspace in its tenant context.
     if (await this.tenantDBManager.databaseExists()) {
       await this.mailSenders.releaseWorkspaceDomains();
+      await this.inboxCleanup.removeWorkspace();
       await this.tenantDBManager.dropDatabase();
     }
 
