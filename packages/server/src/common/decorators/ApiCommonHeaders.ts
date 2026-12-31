@@ -1,20 +1,17 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiHeader } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { API_AUTH_SECURITY_SCHEME } from '@/common/swagger/OpenApiConfig';
 
 export function ApiCommonHeaders() {
   return applyDecorators(
-    ApiHeader({
-      name: 'Authorization',
-      description:
-        "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-      schema: { type: 'string', example: 'Bearer bc_1234567890abcdef' },
-      required: true,
-    }),
+    // OpenAPI ignores a header parameter named Authorization, so the token is
+    // declared as a security requirement instead.
+    ApiBearerAuth(API_AUTH_SECURITY_SCHEME),
     ApiHeader({
       name: 'organization-id',
       description:
-        'Required if Authorization is a JWT token. The organization ID to operate within.',
-      required: true,
+        'Required with a JWT: the organization ID to operate within. Omit it with an API key, which already belongs to one organization.',
+      required: false,
     }),
   );
 }

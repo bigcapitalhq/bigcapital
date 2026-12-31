@@ -1,10 +1,11 @@
 import { Command, CommandRunner } from 'nest-commander';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { ClsMiddleware } from 'nestjs-cls';
 import * as path from 'path';
 import * as fs from 'fs';
 import '@/utils/moment-mysql';
+import { buildOpenApiConfig } from '@/common/swagger/OpenApiConfig';
 import { AppModule } from '@/modules/App/App.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 
@@ -28,11 +29,8 @@ export class OpenApiExportCommand extends CommandRunner {
     app.setGlobalPrefix('/api');
     app.use(new ClsMiddleware({}).use);
 
-    const config = new DocumentBuilder()
-      .setTitle('Bigcapital')
-      .setDescription('Financial accounting software')
-      .setVersion('1.0')
-      .build();
+    // the exported file feeds the SDK, whose callers set their own base URL
+    const config = buildOpenApiConfig();
 
     const document = SwaggerModule.createDocument(app, config);
     const outputPath = path.resolve(
