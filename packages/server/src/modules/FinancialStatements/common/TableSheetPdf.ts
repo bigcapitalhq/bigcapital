@@ -6,6 +6,7 @@ import {
 } from '../types/Table.types';
 import { FinancialTableStructure } from './FinancialTableStructure';
 import { tableClassNames } from '../utils';
+import { blankRepeatedParentAmounts } from '../utils/Table.utils';
 import { Injectable } from '@nestjs/common';
 import { ChromiumlyTenancy } from '../../ChromiumlyTenancy/ChromiumlyTenancy.service';
 import {
@@ -162,6 +163,8 @@ export class TableSheetPdf {
       FinancialTableStructure.flatNestedTree(rows, {
         nestedPrefix: '<span style="padding-left: 15px;"></span>',
       });
-    return tableClassNames(flatNestedTreeRows(rows));
+    return tableClassNames(
+      flatNestedTreeRows(blankRepeatedParentAmounts(rows)),
+    );
   };
 }

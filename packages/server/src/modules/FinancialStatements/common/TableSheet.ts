@@ -1,7 +1,10 @@
 import * as xlsx from 'xlsx';
 import { ITableData } from '../types/Table.types';
 import { FinancialTableStructure } from './FinancialTableStructure';
-import { flattenTableColumns } from '../utils/Table.utils';
+import {
+  blankRepeatedParentAmounts,
+  flattenTableColumns,
+} from '../utils/Table.utils';
 
 interface ITableSheet {
   convertToXLSX(sheetName?: string): xlsx.WorkBook;
@@ -48,7 +51,7 @@ export class TableSheet implements ITableSheet {
    */
   private get rows() {
     const computedRows = FinancialTableStructure.flatNestedTree(
-      this.table.rows,
+      blankRepeatedParentAmounts(this.table.rows),
     );
     return computedRows.map((row) => {
       const entries = row.cells.map((cell, index) => {
