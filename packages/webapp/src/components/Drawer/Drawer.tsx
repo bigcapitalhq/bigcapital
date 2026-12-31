@@ -7,6 +7,7 @@ import * as FF from 'fp-ts/function';
 import React from 'react';
 import '@/style/components/Drawer.scss';
 import { DrawerProvider } from './DrawerProvider';
+import { useIsActiveDrawerInstance } from './useIsActiveDrawerInstance';
 import {
   withDrawerActions,
   WithDrawerActionsProps,
@@ -34,10 +35,16 @@ function DrawerComponent(props: DrawerInnerProps) {
     ...restProps
   } = props;
 
+  const isActiveInstance = useIsActiveDrawerInstance(name);
+
   const handleClose = (event: React.SyntheticEvent<HTMLElement>) => {
     closeDrawer(name);
     onClose && onClose(event);
   };
+
+  if (!isActiveInstance) {
+    return null;
+  }
 
   return (
     <BlueprintDrawer
