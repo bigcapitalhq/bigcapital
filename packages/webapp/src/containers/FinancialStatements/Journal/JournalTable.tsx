@@ -6,6 +6,7 @@ import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getReportRowTestId } from '../reportTestIds';
 import { statementCellClassName } from '../statementCells';
+import { useReportColumnSizing } from '../useReportColumnSizing';
 import { useJournalSheetColumns } from './dynamicColumns';
 import { useJournalSheetContext } from './JournalProvider';
 import type { JournalRow } from './dynamicColumns';
@@ -46,6 +47,7 @@ function JournalTableInner({
 
   // Retrieves the journal table columns.
   const columns = useJournalSheetColumns(table, handleViewDetail);
+  const sizingProps = useReportColumnSizing();
 
   return (
     <FinancialSheet
@@ -69,7 +71,7 @@ function JournalTableInner({
           })}
           enableRowHeader={false}
           enableSorting={false}
-          enableColumnResizing={false}
+          {...sizingProps}
           enableGhostCells
           autoHeight
           enableRowVirtualization

@@ -6,6 +6,7 @@ import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getReportRowTestId } from '../reportTestIds';
 import { statementCellClassName } from '../statementCells';
+import { useReportColumnSizing } from '../useReportColumnSizing';
 import { useGeneralLedgerTableColumns } from './dynamicColumns';
 import { useGeneralLedgerContext } from './GeneralLedgerProvider';
 import type { GeneralLedgerRow } from './dynamicColumns';
@@ -47,6 +48,7 @@ function GeneralLedgerTableInner({
 
   // Retrieves the general ledger table columns.
   const columns = useGeneralLedgerTableColumns(table, handleViewDetail);
+  const sizingProps = useReportColumnSizing();
 
   // Default expanded rows of general ledger table. Subaccounts start collapsed.
   const expandedRows = useMemo(
@@ -85,7 +87,7 @@ function GeneralLedgerTableInner({
           })}
           enableRowHeader={false}
           enableSorting={false}
-          enableColumnResizing={false}
+          {...sizingProps}
           enableGhostCells
           autoHeight
           enableRowVirtualization
