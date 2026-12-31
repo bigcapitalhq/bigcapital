@@ -1,6 +1,7 @@
 import { isNegativeAmount } from '@bigcapital/utils';
 import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
+import { sortFn_alphanumeric } from '@tanstack/react-table';
 import classNames from 'classnames';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
@@ -20,6 +21,20 @@ export type FinancialStatementTableProps = BP_TableProps<StatementRow> & {
   reportId?: string;
   accountColumn?: string;
   initialExpansionDepth?: number;
+  noResults?: string;
+};
+
+const defaultColumn: FinancialStatementTableProps['defaultColumn'] = {
+  /** Keeps the grand total below contacts and items in both sort directions. */
+  sortFn(left, right, columnId) {
+    const totalOrder =
+      Number(left.original.rowTypes[0]?.toLowerCase() === 'total') -
+      Number(right.original.rowTypes[0]?.toLowerCase() === 'total');
+    if (!totalOrder) return sortFn_alphanumeric(left, right, columnId);
+
+    const column = left.table.getColumn(columnId);
+    return column?.getIsSorted() === 'desc' ? -totalOrder : totalOrder;
+  },
 };
 
 /** Distinguishes each section from the closing subtotal that shares its ID. */
@@ -28,7 +43,7 @@ function statementRowId(
   index: number,
   parent?: { id: string },
 ) {
-  // Cash Flow subtotals and aging contacts have no ID in the response.
+  // Cash Flow subtotals, aging contacts and item report rows have no ID in the response.
   if (row.id == null)
     return `${parent?.id ?? 'root'}-${row.rowTypes[0]}-${index}`;
   return `${row.rowTypes[0]}-${row.id}`;
@@ -63,6 +78,7 @@ export function FinancialStatementTable({
   data,
   htmlProps,
   initialExpansionDepth = 0,
+  noResults,
   ...tableProps
 }: FinancialStatementTableProps) {
   const rowTestId = getReportRowTestId(reportId);
@@ -80,6 +96,7 @@ export function FinancialStatementTable({
           className: classNames('table--finance', htmlProps?.className),
         }}
         data={data}
+        defaultColumn={defaultColumn}
         key={data.length ? 'loaded' : 'empty'}
         initialExpandedRows={expanded}
         getRowId={statementRowId}
@@ -112,7 +129,7 @@ export function FinancialStatementTable({
       />
       {!data.length && (
         <div className="no-results" role="status">
-          {intl.get('there_is_no_results_in_the_table')}
+          {noResults ?? intl.get('there_is_no_results_in_the_table')}
         </div>
       )}
     </StatementDataTable>
@@ -161,7 +178,7 @@ const StatementDataTable = styled.div`
   }
 
   .row_type--total,
-  &.trial-balance .row_type--TOTAL,
+  &:is(.trial-balance, .sales-by-items, .purchases-by-items) .row_type--TOTAL,
   &.profit-loss .row_type--TOTAL.row-id--NET_INCOME,
   &.cash-flow .row-id--CASH_END_PERIOD,
   .row_type--TOTAL.row-id--ASSETS,

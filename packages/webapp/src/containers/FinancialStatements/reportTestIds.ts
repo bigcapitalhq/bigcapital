@@ -35,8 +35,10 @@ export const getReportCellTestId =
   (prefix: string) =>
   (row: any, cell: any): string => {
     const type = getRowType(row);
-    // Aging reports omit contact IDs, so distinguish their cells by row index.
-    const id = getRowId(row) ?? (type === 'contact' ? row.index : undefined);
+    // Aging and item reports omit record IDs, so distinguish their cells by row index.
+    const id =
+      getRowId(row) ??
+      (type === 'contact' || type === 'ITEM' ? row.index : undefined);
     const column = cell?.column?.key ?? cell?.column?.id ?? '';
     return `${prefix}-cell--${type}${id !== undefined ? `--${id}` : ''}--${column}`;
   };

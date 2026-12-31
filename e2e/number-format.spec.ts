@@ -242,6 +242,8 @@ function reportAmountSelector(prefix: string) {
     'cash-flow',
     'ar-aging',
     'ap-aging',
+    'sales-by-items',
+    'purchases-by-items',
   ].includes(prefix)
     ? `[data-testId^="${prefix}-cell--"]`
     : `[data-testId^="${prefix}-row--"]`;

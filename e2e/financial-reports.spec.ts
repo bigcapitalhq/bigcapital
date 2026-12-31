@@ -46,6 +46,8 @@ async function waitForReportRows(page: Page, prefix: string) {
 }
 
 test.describe('financial reports', () => {
+  let itemId: number;
+
   test.beforeAll(async () => {
     const auth = readApiAuth();
 
@@ -72,7 +74,7 @@ test.describe('financial reports', () => {
       name: ITEM_NAME,
       type: 'inventory',
     });
-    const itemId =
+    itemId =
       itemResult?.id ?? (await findItemIdByName(API_BASE, auth, ITEM_NAME));
     const taxRate = await createTaxRateViaApi(API_BASE, auth, {
       name: TAX_RATE_NAME,
@@ -389,17 +391,72 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'vendors-transactions');
   });
 
-  test('should render the Sales by items report.', async ({ page }) => {
-    await page.goto('/financial-reports/sales-by-items');
-    await waitForReportPage(page, 'Sales by items');
-    await waitForReportRows(page, 'sales-by-items');
-  });
+  for (const report of [
+    {
+      title: 'Sales by items',
+      path: 'sales-by-items',
+      quantity: 'sold_quantity',
+      amount: 'sold_amount',
+      average: 'average_price',
+      units: '2.00',
+      rate: '100.00',
+    },
+    {
+      title: 'Purchases by items',
+      path: 'purchases-by-items',
+      quantity: 'quantity_purchases',
+      amount: 'purchase_amount',
+      average: 'average_cost',
+      units: '5.00',
+      rate: '40.00',
+    },
+  ]) {
+    const { title, path, quantity, amount, average, units, rate } = report;
 
-  test('should render the Purchases by items report.', async ({ page }) => {
-    await page.goto('/financial-reports/purchases-by-items');
-    await waitForReportPage(page, 'Purchases by items');
-    await waitForReportRows(page, 'purchases-by-items');
-  });
+    test(`should render the ${title} report.`, async ({ page }) => {
+      await page.goto(`/financial-reports/${path}?itemsIds=${itemId}`);
+      await waitForReportPage(page, title);
+      await waitForReportRows(page, path);
+
+      const itemName = page.getByTestId(`${path}-row--ITEM`);
+      await expect(itemName).toHaveText(ITEM_NAME);
+      const item = `${path}-cell--ITEM--0`;
+      const total = `${path}-cell--TOTAL`;
+      await expect(page.getByTestId(`${item}--${quantity}`)).toHaveText(units);
+      await expect(page.getByTestId(`${item}--${amount}`)).toContainText(
+        '200.00',
+      );
+      await expect(page.getByTestId(`${item}--${average}`)).toContainText(rate);
+      await expect(page.getByTestId(`${total}--${amount}`)).toContainText(
+        '200.00',
+      );
+      await expect(page.getByTestId(`${total}--${average}`)).toBeEmpty();
+
+      // Resizing the frozen name header must also resize the item cells.
+      const header = page.getByTitle('Item name', { exact: true });
+      const handle = page
+        .locator('.bp6-table-column-header-cell')
+        .filter({ has: header })
+        .locator('.bp6-table-resize-vertical');
+      const width = (await itemName.boundingBox())!.width;
+      await handle.hover();
+      const { x, y } = (await handle.boundingBox())!;
+      await page.mouse.down();
+      await page.mouse.move(x + 42, y + 15, { steps: 5 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await itemName.boundingBox())?.width)
+        .toBeGreaterThan(width);
+
+      // Sorting the blank name of the total must not move it above the item.
+      await header.hover();
+      await header.locator('[data-icon="chevron-down"]').click();
+      await page.getByRole('menuitem', { name: 'Sort Asc' }).click();
+      await expect(
+        page.getByTestId(new RegExp(`^${path}-row--`)).last(),
+      ).toHaveAttribute('data-testid', `${path}-row--TOTAL`);
+    });
+  }
 
   test('should render the Inventory valuation report.', async ({ page }) => {
     await page.goto('/financial-reports/inventory-valuation');

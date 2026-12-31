@@ -1,8 +1,6 @@
-import { sortFn_alphanumeric } from '@tanstack/react-table';
 import { FinancialStatementTable } from '../FinancialStatementTable';
 import { useStatementColumns } from '../statementColumns';
 import { agingSummaryDynamicColumns } from './dynamicColumns';
-import type { FinancialStatementTableProps } from '../FinancialStatementTable';
 import type {
   PayableAgingTableResponse,
   ReceivableAgingTableResponse,
@@ -15,19 +13,6 @@ interface AgingSummaryTableProps {
   sheetType: string;
   report?: ReceivableAgingTableResponse | PayableAgingTableResponse;
 }
-
-const defaultColumn: FinancialStatementTableProps['defaultColumn'] = {
-  /** Keeps the grand total below contacts in both sort directions. */
-  sortFn(left, right, columnId) {
-    const totalOrder =
-      Number(left.original.rowTypes[0] === 'total') -
-      Number(right.original.rowTypes[0] === 'total');
-    if (!totalOrder) return sortFn_alphanumeric(left, right, columnId);
-
-    const column = left.table.getColumn(columnId);
-    return column?.getIsSorted() === 'desc' ? -totalOrder : totalOrder;
-  },
-};
 
 /** Renders the receivable or payable aging rows supplied by the report. */
 export function AgingSummaryTable({
@@ -52,7 +37,6 @@ export function AgingSummaryTable({
         reportId={reportId}
         accountColumn={accountColumn}
         columns={columns}
-        defaultColumn={defaultColumn}
         data={table?.rows ?? []}
         numFrozenColumns={1}
         enableSorting

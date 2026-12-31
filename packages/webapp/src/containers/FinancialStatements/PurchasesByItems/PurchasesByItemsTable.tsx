@@ -1,87 +1,48 @@
-import React from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
-import styled from 'styled-components';
-import { getReportRowTestId } from '../reportTestIds';
+import { FinancialStatementTable } from '../FinancialStatementTable';
 import { usePurchasesByItemsTableColumns } from './dynamicColumns';
 import { usePurchaseByItemsContext } from './PurchasesByItemsProvider';
-import { ReportDataTable, FinancialSheet } from '@/components';
-import { TableStyle } from '@/constants';
-import { tableRowTypesToClassnames } from '@/utils';
+import type { ColumnSizingState } from '@tanstack/react-table';
+import { FinancialSheet } from '@/components';
 
 interface PurchasesByItemsTableProps {
   companyName: string;
 }
 
-/**
- * Purchases by items data table.
- */
+/** Displays purchases by items with formatted quantities, amounts and average costs. */
 export function PurchasesByItemsTable({
   companyName,
 }: PurchasesByItemsTableProps) {
   // Purchases by items context.
   const { purchaseByItems } = usePurchaseByItemsContext();
-
-  const table = (purchaseByItems as any)?.table;
-  const meta = (purchaseByItems as any)?.meta;
+  const { table, meta } = purchaseByItems ?? {};
 
   // Purchases by items table columns.
-  const columns = usePurchasesByItemsTableColumns();
+  const columns = usePurchasesByItemsTableColumns(table);
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   return (
-    <PurchasesByItemsSheet
+    <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('purchases_by_items')}
-      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
+      dateText={meta?.formattedDateRange}
     >
-      <PurchasesByItemsDataTable
+      <FinancialStatementTable
+        reportId="purchases-by-items"
+        accountColumn="item_name"
         columns={columns}
-        data={table.rows}
-        expandable={true}
-        expandToggleColumn={1}
-        expandColumnSpace={1}
-        sticky={true}
-        rowClassNames={tableRowTypesToClassnames}
-        rowTestId={getReportRowTestId('purchases-by-items')}
+        data={table?.rows ?? []}
+        numFrozenColumns={1}
+        enableColumnResizing
+        state={{ columnSizing }}
+        onColumnSizingChange={setColumnSizing}
+        enableSorting
+        enableMultiSort={false}
         noResults={intl.get(
           'there_were_no_purchases_during_the_selected_date_range',
         )}
-        styleName={TableStyle.Constrant}
       />
-    </PurchasesByItemsSheet>
+    </FinancialSheet>
   );
 }
-
-const PurchasesByItemsSheet = styled(FinancialSheet)`
-  min-width: 850px;
-`;
-
-const PurchasesByItemsDataTable = styled(ReportDataTable)`
-  --x-table-total-border-bottom-color: #000;
-  --x-table-total-border-top-color: #bbb;
-  --x-table-total-border-bottom-color: var(
-    --color-datatable-constrant-cell-border
-  );
-  --x-table-total-border-top-color: var(
-    --color-datatable-constrant-cell-border
-  );
-
-  .table {
-    .tbody {
-      .tr .td {
-        border-bottom-width: 0;
-        padding-top: 0.36rem;
-        padding-bottom: 0.36rem;
-      }
-      .tr.row_type--TOTAL .td {
-        border-top-width: 1px;
-        font-weight: 500;
-        border-top-width: 1px;
-        border-top-style: solid;
-        border-top-color: var(--x-table-total-border-top-color);
-        border-bottom-style: double;
-        border-bottom-width: 3px;
-        border-bottom-color: var(--x-table-total-border-bottom-color);
-      }
-    }
-  }
-`;

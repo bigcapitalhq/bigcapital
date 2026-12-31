@@ -1,85 +1,46 @@
-import React from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
-import styled from 'styled-components';
-import { getReportRowTestId } from '../reportTestIds';
+import { FinancialStatementTable } from '../FinancialStatementTable';
 import { useSalesByItemsTableColumns } from './dynamicColumns';
 import { useSalesByItemsContext } from './SalesByItemProvider';
-import { ReportDataTable, FinancialSheet } from '@/components';
-import { TableStyle } from '@/constants';
-import { tableRowTypesToClassnames } from '@/utils';
+import type { ColumnSizingState } from '@tanstack/react-table';
+import { FinancialSheet } from '@/components';
 
 interface SalesByItemsTableProps {
   companyName: string;
 }
 
-/**
- * Sales by items data table.
- */
+/** Displays sales by items with formatted quantities, amounts and average prices. */
 export function SalesByItemsTable({ companyName }: SalesByItemsTableProps) {
   // Sales by items context.
-  const { salesByItems, isLoading } = useSalesByItemsContext();
-
-  const table = salesByItems?.table;
-  const meta = salesByItems?.meta;
+  const { salesByItems } = useSalesByItemsContext();
+  const { table, meta } = salesByItems ?? {};
 
   // Sales by items table columns.
-  const columns = useSalesByItemsTableColumns();
+  const columns = useSalesByItemsTableColumns(table);
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   return (
-    <SalesByItemsSheet
+    <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('sales_by_items')}
       dateText={meta?.formattedDateRange}
     >
-      <SalesByItemsDataTable
+      <FinancialStatementTable
+        reportId="sales-by-items"
+        accountColumn="item_name"
         columns={columns}
         data={table?.rows ?? []}
-        expandable={true}
-        expandToggleColumn={1}
-        expandColumnSpace={1}
-        sticky={true}
-        rowClassNames={tableRowTypesToClassnames}
-        rowTestId={getReportRowTestId('sales-by-items')}
+        numFrozenColumns={1}
+        enableColumnResizing
+        state={{ columnSizing }}
+        onColumnSizingChange={setColumnSizing}
+        enableSorting
+        enableMultiSort={false}
         noResults={intl.get(
           'there_were_no_sales_during_the_selected_date_range',
         )}
-        styleName={TableStyle.Constrant}
       />
-    </SalesByItemsSheet>
+    </FinancialSheet>
   );
 }
-
-const SalesByItemsSheet = styled(FinancialSheet)`
-  min-width: 850px;
-`;
-
-const SalesByItemsDataTable = styled(ReportDataTable)`
-  --x-table-total-border-bottom-color: #000;
-  --x-table-total-border-top-color: #bbb;
-  --x-table-total-border-bottom-color: var(
-    --color-datatable-constrant-cell-border
-  );
-  --x-table-total-border-top-color: var(
-    --color-datatable-constrant-cell-border
-  );
-
-  .table {
-    .tbody {
-      .tr .td {
-        border-bottom-width: 0;
-        padding-top: 0.4rem;
-        padding-bottom: 0.4rem;
-      }
-      .tr.row_type--TOTAL .td {
-        border-top-width: 1px;
-        font-weight: 500;
-        border-top-width: 1px;
-        border-top-style: solid;
-        border-top-color: var(--x-table-total-border-top-color);
-        border-bottom-style: double;
-        border-bottom-width: 3px;
-        border-bottom-color: var(--x-table-total-border-bottom-color);
-      }
-    }
-  }
-`;
