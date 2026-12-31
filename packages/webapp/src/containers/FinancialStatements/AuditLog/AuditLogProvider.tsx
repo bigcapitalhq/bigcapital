@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo } from 'react';
 import type { AuditLogsResponse } from '@bigcapital/sdk-ts';
-import { IntersectionObserver } from '@/components';
 import { useAuditLogsInfinityQuery } from '@/hooks/query';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
@@ -13,7 +12,7 @@ interface AuditLogQuery {
 }
 
 interface AuditLogContextValue {
-  auditLogs: Record<string, any>[];
+  auditLogs: AuditLogsResponse['data'];
   isLoading: boolean;
   isFetching: boolean;
   isFetchingNextPage: boolean;
@@ -76,10 +75,7 @@ function AuditLogProvider({ query, children }: AuditLogProviderProps) {
     refetch,
   } = useAuditLogsInfinityQuery(httpQuery);
 
-  const auditLogs = useFlattenInfinityPages<
-    AuditLogsResponse,
-    Record<string, any>
-  >(auditLogsPages, (page) => page.data);
+  const auditLogs = useFlattenInfinityPages(auditLogsPages);
 
   const handleObserverInteract = useCallback(() => {
     if (!isFetching && hasNextPage) {
@@ -102,7 +98,6 @@ function AuditLogProvider({ query, children }: AuditLogProviderProps) {
   return (
     <AuditLogContext.Provider value={provider}>
       {children}
-      <IntersectionObserver onIntersect={handleObserverInteract} />
     </AuditLogContext.Provider>
   );
 }

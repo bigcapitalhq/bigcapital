@@ -22,16 +22,11 @@ import type {
   TransactionsByCustomersPdfQuery,
 } from '@bigcapital/sdk-ts';
 
-interface CustomersTransactionsReport {
-  data: TransactionsByCustomersTableResponse['table'];
-  tableRows: TransactionsByCustomersTableResponse['table']['rows'];
-  meta: TransactionsByCustomersTableResponse['meta'];
-}
-
+/** Fetches the customer transactions table and its report metadata. */
 export function useCustomersTransactionsReport(
   query: TransactionsByCustomersTableQuery,
   props?: Omit<
-    UseQueryOptions<CustomersTransactionsReport, Error>,
+    UseQueryOptions<TransactionsByCustomersTableResponse, Error>,
     'queryKey' | 'queryFn'
   >,
 ) {
@@ -39,12 +34,7 @@ export function useCustomersTransactionsReport(
   return useQuery({
     ...props,
     queryKey: financialReportsKeys.customerTransactions(query),
-    queryFn: () =>
-      fetchTransactionsByCustomersTable(fetcher, query).then((data) => ({
-        data: data.table,
-        tableRows: data.table.rows,
-        meta: data.meta,
-      })),
+    queryFn: () => fetchTransactionsByCustomersTable(fetcher, query),
   });
 }
 

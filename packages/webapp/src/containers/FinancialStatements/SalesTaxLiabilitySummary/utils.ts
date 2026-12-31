@@ -2,8 +2,6 @@ import moment from 'moment';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import { useAccountingReportQuery } from '../useAccountingReportQuery';
-import { salesTaxLiabilitySummaryDynamicColumns } from './dynamicColumns';
-import { useSalesTaxLiabilitySummaryContext } from './SalesTaxLiabilitySummaryBoot';
 import type { AccountingBasis } from '@/hooks/query/settings';
 import { transformToForm } from '@/utils';
 
@@ -56,14 +54,3 @@ export const getSalesTaxLiabilitySummaryQueryValidation = () =>
       .required()
       .label(intl.get('toDate')),
   });
-
-/**
- * Retrieves the sales tax liability summary columns.
- */
-export const useSalesTaxLiabilitySummaryColumns = () => {
-  const { salesTaxLiabilitySummary } = useSalesTaxLiabilitySummaryContext();
-
-  const table = (salesTaxLiabilitySummary as any)?.table;
-
-  return salesTaxLiabilitySummaryDynamicColumns(table?.columns, table?.rows);
-};

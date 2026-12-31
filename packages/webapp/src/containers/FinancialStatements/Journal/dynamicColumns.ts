@@ -1,252 +1,134 @@
 import * as FA from 'fp-ts/Array';
 import * as FF from 'fp-ts/function';
 import * as FO from 'fp-ts/Option';
-import React from 'react';
-import { useJournalSheetContext } from './JournalProvider';
-import type { JournalColumnKey } from '@bigcapital/sdk-ts';
-import { Align, CLASSES } from '@/constants';
-import { getColumnWidth } from '@/utils';
+import React, { useMemo } from 'react';
+import type {
+  JournalColumnKey,
+  JournalTableResponse,
+} from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import type { ColumnDef } from '@tanstack/react-table';
+import { CLASSES } from '@/constants';
 import { firstMatch, when } from '@/utils/fp';
 
-interface DescriptionCellProps {
-  cell: { value: string };
-}
-
-type AlignValue = (typeof Align)[keyof typeof Align];
-
-interface DynamicColumn {
-  key: string;
-  label: string;
-  cellIndex: number;
-  [key: string]: unknown;
-}
-
-type CommonTableColumn = {
-  key: string;
-  Header: string;
-  accessor: string;
-  className: string;
-  textOverview: boolean;
-  align: AlignValue;
+type JournalData = JournalTableResponse['table'];
+type ServerColumn = JournalData['columns'][number];
+// The SDK leaves transaction metadata unspecified on shared financial rows.
+export type JournalRow = Omit<JournalData['rows'][number], 'meta'> & {
+  meta?: { referenceType?: string; referenceId?: number };
 };
+type JournalColumn = ColumnDef<BP_TableFeatures, JournalRow, unknown>;
+type ColumnOptions = Pick<JournalColumn, 'size' | 'cell' | 'meta'>;
+type ViewDetail = (referenceType: string, referenceId: number) => void;
+type ColumnMatcher = (column: ServerColumn) => FO.Option<ColumnOptions>;
 
-type ColumnMapper = (
-  data: unknown[],
-) => (column: DynamicColumn) => CommonTableColumn;
+/** Matches a server column by its journal key. */
+const isColumnKey = (key: JournalColumnKey) => (column: ServerColumn) =>
+  column.key === key;
 
-type ColumnDecorator = (column: Record<string, any>) => Record<string, any>;
-
-type ColumnMatcher = (
-  column: Record<string, any>,
-) => FO.Option<Record<string, any>>;
-
-const isColumnKey =
-  (key: JournalColumnKey): FF.Predicate<Record<string, any>> =>
-  (column) =>
-    column.key === key;
-
-/**
- * Description cell - wraps value in a div with muted text class.
- */
-function DescriptionCell({ cell: { value } }: DescriptionCellProps) {
-  return React.createElement(
-    'span',
-    { className: `cell ${CLASSES.TEXT_MUTED}` },
-    value,
-  );
-}
-
-const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
-
-const getReportColWidth = (
-  data: unknown[],
-  accessor: string,
-  headerText: string,
-) => {
-  return getColumnWidth(
-    data,
-    accessor,
-    { magicSpacing: 10, minWidth: 100 },
-    headerText,
-  );
-};
-
-/**
- * Common column mapper.
- */
-const commonAccessor: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex);
-
-  return {
-    key: column.key,
-    Header: column.label,
-    accessor,
-    className: column.key,
-    textOverview: true,
-    align: Align.Left,
-  };
-};
-
-/**
- * Numeric columns accessor.
- */
-const numericColumnAccessor =
-  (data: unknown[]): ColumnDecorator =>
-  (column) => {
-    const accessor = getTableCellValueAccessor(column.cellIndex);
-    const width = getReportColWidth(data, accessor, column.label);
-
-    return {
-      ...column,
-      align: Align.Right,
-      money: true,
-      width,
-    };
-  };
-
-/**
- * Date column accessor.
- */
-const dateColumnAccessor: ColumnDecorator = (column) => {
-  return {
-    ...column,
-    width: 100,
-  };
-};
-
-/**
- * Transaction type column accessor.
- */
-const transactionTypeColumnAccessor =
-  (onViewDetail?: (referenceType: string, referenceId: number) => void) =>
-  (column: Record<string, any>): Record<string, any> => {
-    return {
-      ...column,
-      width: 120,
-      Cell: createTransactionLinkCell(onViewDetail),
-    };
-  };
-
-/**
- * Transaction number cell - renders the reference number as a link that opens
- * the underlying transaction detail drawer.
- */
-const createTransactionLinkCell = (
-  onViewDetail?: (referenceType: string, referenceId: number) => void,
-) => {
-  return function TransactionLinkCell({ cell }: any) {
-    const { value, row } = cell;
-    const { referenceType, referenceId } = row?.original?.meta ?? {};
-
+/** Renders the transaction type or number as a link to the detail drawer. */
+function createTransactionLinkCell(
+  onViewDetail: ViewDetail,
+): JournalColumn['cell'] {
+  /** Keeps rows without a transaction reference as plain text. */
+  return function TransactionLinkCell({ getValue, row }) {
+    const { referenceType, referenceId } = row.original.meta ?? {};
     if (!referenceType || !referenceId) {
-      return React.createElement('span', null, value);
+      return getValue<string>();
     }
+
+    /** Opens the referenced transaction without selecting the cell. */
     const handleClick = (event: React.MouseEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      onViewDetail?.(referenceType, referenceId);
+      onViewDetail(referenceType, referenceId);
     };
 
     return React.createElement(
       'a',
       { className: CLASSES.TEXT_LINK, onClick: handleClick },
-      value,
+      getValue<string>(),
     );
   };
-};
+}
 
-/**
- * Transaction number column accessor.
- */
-const transactionNumberColumnAccessor =
-  (onViewDetail?: (referenceType: string, referenceId: number) => void) =>
-  (column: Record<string, any>): Record<string, any> => {
+/** Builds the presentation rules for the dynamic journal columns. */
+function dynamicColumnMatchers(onViewDetail: ViewDetail): ColumnMatcher[] {
+  const transactionLink = createTransactionLinkCell(onViewDetail);
+
+  /** Keeps debit and credit widths stable across report filters. */
+  const numericColumnAccessor = (): ColumnOptions => ({
+    size: 180,
+    meta: { textAlign: 'right', tabularNums: true },
+  });
+
+  return [
+    // Date column accessor.
+    when(isColumnKey('date'), () => ({ size: 150 })),
+    // Transaction type column accessor.
+    when(isColumnKey('transaction_type'), () => ({
+      size: 180,
+      cell: transactionLink,
+    })),
+    // Transaction number column accessor.
+    when(isColumnKey('transaction_number'), () => ({
+      size: 105,
+      cell: transactionLink,
+    })),
+    // Description column accessor (muted text in wrapped cell).
+    when(isColumnKey('description'), () => ({
+      size: 225,
+      meta: { bodyCellInnerClassName: `cell-inner ${CLASSES.TEXT_MUTED}` },
+    })),
+    // Account code column accessor.
+    when(isColumnKey('account_code'), () => ({ size: 105 })),
+    when(isColumnKey('account_name'), () => ({ size: 225 })),
+    when(isColumnKey('credit'), numericColumnAccessor),
+    when(isColumnKey('debit'), numericColumnAccessor),
+  ];
+}
+
+/** Composes the fetched dynamic columns in the order supplied by the server. */
+export function dynamicColumns(
+  onViewDetail: ViewDetail,
+  columns: ServerColumn[],
+) {
+  const matchColumn = firstMatch(dynamicColumnMatchers(onViewDetail));
+
+  /** Maps the common accessor and applies the first matching column rule. */
+  const dynamicColumnMapper = (
+    index: number,
+    column: ServerColumn,
+  ): JournalColumn => {
+    const cellIndex = column.cellIndex ?? index;
+    const options = FF.pipe(
+      matchColumn(column),
+      FO.getOrElse((): ColumnOptions => ({})),
+    );
     return {
-      ...column,
-      width: 70,
-      Cell: createTransactionLinkCell(onViewDetail),
+      id: column.key,
+      header: column.label,
+      accessorFn: (row) => row.cells[cellIndex]?.value ?? '',
+      ...options,
+      meta: {
+        bodyCellClassName: `td ${column.key}`,
+        bodyCellInnerClassName: 'cell-inner',
+        verticalAlign: 'middle',
+        ...options.meta,
+      },
     };
   };
 
-/**
- * Account code column accessor.
- */
-const accountCodeColumnAccessor: ColumnDecorator = (column) => {
-  return {
-    ...column,
-    width: 70,
-  };
-};
+  return FF.pipe(columns, FA.mapWithIndex(dynamicColumnMapper));
+}
 
-/**
- * Description column accessor (muted text in wrapped cell).
- */
-const descriptionColumnAccessor: ColumnDecorator = (column) => {
-  return {
-    ...column,
-    Cell: DescriptionCell,
-  };
-};
-
-const dynamicColumnMatchers = (
-  onViewDetail: (referenceType: string, referenceId: number) => void,
-  data: unknown[],
-): ColumnMatcher[] => [
-  when(isColumnKey('date'), dateColumnAccessor),
-  when(
-    isColumnKey('transaction_type'),
-    transactionTypeColumnAccessor(onViewDetail),
-  ),
-  when(
-    isColumnKey('transaction_number'),
-    transactionNumberColumnAccessor(onViewDetail),
-  ),
-  when(isColumnKey('description'), descriptionColumnAccessor),
-  when(isColumnKey('account_code'), accountCodeColumnAccessor),
-  when(isColumnKey('credit'), numericColumnAccessor(data)),
-  when(isColumnKey('debit'), numericColumnAccessor(data)),
-];
-
-/**
- * Dynamic column mapper.
- */
-const dynamicColumnMapper =
-  (onViewDetail: (referenceType: string, referenceId: number) => void) =>
-  (data: unknown[]) =>
-  (column: DynamicColumn): Record<string, any> => {
-    const fallback = commonAccessor(data)(column);
-
-    return FF.pipe(
-      fallback,
-      firstMatch(dynamicColumnMatchers(onViewDetail, data)),
-      FO.match(() => fallback, FF.identity),
-    );
-  };
-
-/**
- * Composes the fetched dynamic columns from the server to the columns to pass it
- * to the table component.
- */
-export const dynamicColumns = (
-  onViewDetail: (referenceType: string, referenceId: number) => void,
-  columns: DynamicColumn[],
-  data: unknown[],
-) => {
-  return FF.pipe(columns, FA.map(dynamicColumnMapper(onViewDetail)(data)));
-};
-
-/**
- * Retrieves the table columns of journal sheet.
- */
-export const useJournalSheetColumns = (
-  onViewDetail: (referenceType: string, referenceId: number) => void,
-) => {
-  const { journalSheet } = useJournalSheetContext();
-
-  if (!journalSheet) {
-    throw new Error('The journal sheet is not loaded');
-  }
-  const table = (journalSheet as any)?.table;
-
-  return dynamicColumns(onViewDetail, table.columns, table.rows);
-};
+/** Retrieves the table columns of the journal sheet. */
+export function useJournalSheetColumns(
+  table: JournalData | undefined,
+  onViewDetail: ViewDetail,
+) {
+  return useMemo(
+    () => dynamicColumns(onViewDetail, table?.columns ?? []),
+    [table?.columns, onViewDetail],
+  );
+}

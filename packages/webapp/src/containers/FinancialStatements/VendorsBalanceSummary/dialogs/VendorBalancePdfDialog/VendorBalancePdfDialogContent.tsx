@@ -1,5 +1,4 @@
 import { AnchorButton } from '@blueprintjs/core';
-import React from 'react';
 import { useVendorsBalanceSummaryContext } from '../../VendorsBalanceSummaryProvider';
 import {
   DialogContent,
@@ -8,6 +7,7 @@ import {
 } from '@/components';
 import { useVendorBalanceSummaryPdfExport } from '@/hooks/query';
 
+/** Previews and downloads the vendor balance summary with its current filters. */
 export function VendorBalancePdfDialogContent() {
   const { httpQuery } = useVendorsBalanceSummaryContext();
   const { isLoading, pdfUrl } = useVendorBalanceSummaryPdfExport(httpQuery);
@@ -26,7 +26,7 @@ export function VendorBalancePdfDialogContent() {
 
         <AnchorButton
           href={pdfUrl}
-          download={'invoice.pdf'}
+          download="vendor-balance-summary.pdf"
           minimal={true}
           outlined={true}
         >

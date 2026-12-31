@@ -9,10 +9,6 @@ import {
 import classNames from 'classnames';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { useSalesTaxLiabilitySummaryContext } from './SalesTaxLiabilitySummaryBoot';
-import type {
-  SalesTaxLiabilityXlsxQuery,
-  SalesTaxLiabilityCsvQuery,
-} from '@bigcapital/sdk-ts';
 import { AppToaster, Stack } from '@/components';
 import {
   useSalesTaxLiabilitySummaryCsvExport,
@@ -60,12 +56,10 @@ export function SalesTaxLiabilityExportMenu() {
     );
   };
 
-  const { mutateAsync: xlsxExport } = useSalesTaxLiabilitySummaryXlsxExport(
-    query as SalesTaxLiabilityXlsxQuery,
-  );
-  const { mutateAsync: csvExport } = useSalesTaxLiabilitySummaryCsvExport(
-    query as SalesTaxLiabilityCsvQuery,
-  );
+  const { mutateAsync: xlsxExport } =
+    useSalesTaxLiabilitySummaryXlsxExport(query);
+  const { mutateAsync: csvExport } =
+    useSalesTaxLiabilitySummaryCsvExport(query);
 
   const runExport = async (mutate: () => Promise<unknown>) => {
     const key = AppToaster.show({

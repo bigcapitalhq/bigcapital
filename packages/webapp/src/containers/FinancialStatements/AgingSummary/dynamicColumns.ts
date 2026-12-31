@@ -1,118 +1,65 @@
-import * as FA from 'fp-ts/Array';
-import * as FF from 'fp-ts/function';
-import * as FO from 'fp-ts/Option';
-import type { AgingSummaryColumnKey } from '@bigcapital/sdk-ts';
-import { Align } from '@/constants';
+import type {
+  FinancialStatementColumn,
+  StatementRow,
+} from '../FinancialStatementTable';
+import type { ReportColumn } from '../statementColumns';
 import { getColumnWidth } from '@/utils';
-import { firstMatch, when } from '@/utils/fp';
 
-interface AgingSummaryColumn {
-  key: string;
-  label: string;
-  cellIndex?: number;
+/** Builds the fixed-width customer or vendor name column. */
+function contactNameColumn({
+  key,
+  label,
+  cellIndex = 0,
+}: ReportColumn): FinancialStatementColumn {
+  return {
+    id: key,
+    header: label,
+    /** Reads the contact name from its report cell. */
+    accessorFn: (row) => row.cells[cellIndex]?.value ?? '',
+    size: 240,
+    meta: {
+      bodyCellClassName: `td ${key}`,
+      bodyCellInnerClassName: 'cell-inner',
+      textAlign: 'left',
+      tabularNums: false,
+      verticalAlign: 'middle',
+    },
+  };
 }
 
-interface AgingSummaryTableColumn {
-  key?: string;
-  Header?: string;
-  id?: string;
-  accessor?: string;
-  className?: string;
-  width?: number;
-  sticky?: AlignValue;
-  textOverview?: boolean;
-  align?: AlignValue;
-  money?: boolean;
+/** Maps each aging bucket to its own cell, even when the server repeats a key. */
+export function agingSummaryDynamicColumns(
+  [name, ...amounts]: ReportColumn[],
+  rows: StatementRow[],
+): FinancialStatementColumn[] {
+  if (!name) return [];
+
+  /** Sizes each balance column using its header and displayed amounts. */
+  function amountColumn(
+    column: ReportColumn,
+    index: number,
+  ): FinancialStatementColumn {
+    const { key, label, cellIndex = index + 1 } = column;
+    return {
+      id: key === 'aging_period' ? `${key}-${cellIndex}` : key,
+      header: label,
+      /** Reads the formatted balance at the original report index. */
+      accessorFn: (row) => row.cells[cellIndex]?.value ?? '',
+      size: getColumnWidth(
+        rows,
+        `cells[${cellIndex}].value`,
+        { minWidth: 120 },
+        label,
+      ),
+      meta: {
+        bodyCellClassName: `td ${key}`,
+        bodyCellInnerClassName: 'cell-inner',
+        textAlign: 'right',
+        tabularNums: true,
+        verticalAlign: 'middle',
+      },
+    };
+  }
+
+  return [contactNameColumn(name), ...amounts.map(amountColumn)];
 }
-
-type AlignValue = (typeof Align)[keyof typeof Align];
-
-type ColumnMapper = (
-  data: unknown[],
-) => (column: AgingSummaryColumn) => AgingSummaryTableColumn;
-
-type ColumnMatcher = (
-  column: AgingSummaryColumn,
-) => FO.Option<AgingSummaryTableColumn>;
-
-const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
-
-const isColumnKey =
-  (key: AgingSummaryColumnKey): FF.Predicate<AgingSummaryColumn> =>
-  (column) =>
-    column.key === key;
-
-const contactNameAccessor: ColumnMapper = (data) => (column) => ({
-  key: column.key,
-  Header: column.label,
-  accessor: getTableCellValueAccessor(column.cellIndex!),
-  sticky: 'left',
-  width: 240,
-  textOverview: true,
-});
-
-const currentAccessor: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex!);
-
-  return {
-    key: column.key,
-    Header: column.label,
-    accessor,
-    className: column.key,
-    width: getColumnWidth(data, accessor, { minWidth: 120 }),
-    align: Align.Right,
-    money: true,
-  };
-};
-
-const totalAccessor: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex!);
-
-  return {
-    Header: column.label,
-    id: column.key,
-    accessor: getTableCellValueAccessor(column.cellIndex!),
-    className: column.key,
-    width: getColumnWidth(data, accessor, { minWidth: 120 }),
-    align: Align.Right,
-    money: true,
-  };
-};
-
-const agingPeriodAccessor: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex!);
-
-  return {
-    Header: column.label,
-    id: `${column.key}-${column.cellIndex}`,
-    accessor,
-    className: column.key,
-    width: getColumnWidth(data, accessor, { minWidth: 120 }),
-    align: Align.Right,
-    money: true,
-  };
-};
-
-const dynamicColumnMatchers = (data: unknown[]): ColumnMatcher[] => [
-  when(isColumnKey('total'), totalAccessor(data)),
-  when(isColumnKey('current'), currentAccessor(data)),
-  when(isColumnKey('customer_name'), contactNameAccessor(data)),
-  when(isColumnKey('vendor_name'), contactNameAccessor(data)),
-  when(isColumnKey('aging_period'), agingPeriodAccessor(data)),
-];
-
-const dynamicColumnMapper =
-  (data: unknown[]) =>
-  (column: AgingSummaryColumn): AgingSummaryTableColumn =>
-    FF.pipe(
-      column,
-      firstMatch(dynamicColumnMatchers(data)),
-      FO.match((): AgingSummaryTableColumn => column, FF.identity),
-    );
-
-export const agingSummaryDynamicColumns = (
-  columns: AgingSummaryColumn[],
-  data: unknown[],
-) => {
-  return FF.pipe(columns, FA.map(dynamicColumnMapper(data)));
-};

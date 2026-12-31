@@ -1,87 +1,51 @@
-import React from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
-import styled from 'styled-components';
-import { getReportRowTestId } from '../reportTestIds';
-import { useInventorySummaryTableColumns } from './dynamicColumns';
+import { FinancialStatementTable } from '../FinancialStatementTable';
+import { useStatementColumns } from '../statementColumns';
+import { dynamicColumns } from './dynamicColumns';
 import { useInventorySummaryContext } from './InventorySummaryProvider';
-import { ReportDataTable, FinancialSheet } from '@/components';
-import { TableStyle } from '@/constants';
-import { tableRowTypesToClassnames } from '@/utils';
+import type { ColumnSizingState } from '@tanstack/react-table';
+import { FinancialSheet } from '@/components';
 
 interface InventorySummaryTableProps {
   companyName: string;
 }
 
-/**
- * Inventory summary data table.
- */
+/** Displays opening stock, movements and closing stock for each inventory item. */
 export function InventorySummaryTable({
   companyName,
 }: InventorySummaryTableProps) {
   // Inventory summary context.
   const { inventorySummary } = useInventorySummaryContext();
 
-  const table = inventorySummary?.table;
-  const meta = inventorySummary?.meta;
+  const { table, meta } = inventorySummary ?? {};
 
   // Inventory summary table columns.
-  const columns = useInventorySummaryTableColumns();
+  const columns = useStatementColumns(table, dynamicColumns);
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   return (
-    <InventorySummarySheet
+    <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('inventory_summary')}
       dateText={meta?.formattedDateRange}
     >
-      <InventorySummaryDataTable
+      <FinancialStatementTable
+        reportId="inventory-summary"
+        accountColumn="item_name"
         columns={columns}
         data={table?.rows ?? []}
-        expandable={true}
-        expandToggleColumn={1}
-        expandColumnSpace={1}
-        sticky={true}
-        rowClassNames={tableRowTypesToClassnames}
-        rowTestId={getReportRowTestId('inventory-summary')}
+        numFrozenColumns={1}
+        enableColumnResizing
+        state={{ columnSizing }}
+        onColumnSizingChange={setColumnSizing}
+        enableSorting
+        enableGhostCells
+        enableMultiSort={false}
         noResults={intl.get(
           'there_were_no_inventory_transactions_during_the_selected_date_range',
         )}
-        styleName={TableStyle.Constrant}
       />
-    </InventorySummarySheet>
+    </FinancialSheet>
   );
 }
-
-const InventorySummarySheet = styled(FinancialSheet)`
-  min-width: 850px;
-`;
-
-const InventorySummaryDataTable = styled(ReportDataTable)`
-  --x-table-total-border-bottom-color: #000;
-  --x-table-total-border-top-color: #bbb;
-  --x-table-total-border-bottom-color: var(
-    --color-datatable-constrant-cell-border
-  );
-  --x-table-total-border-top-color: var(
-    --color-datatable-constrant-cell-border
-  );
-
-  .table {
-    .tbody {
-      .tr .td {
-        border-bottom-width: 0;
-        padding-top: 0.4rem;
-        padding-bottom: 0.4rem;
-      }
-      .tr.row_type--TOTAL .td {
-        border-top-width: 1px;
-        font-weight: 500;
-        border-top-width: 1px;
-        border-top-style: solid;
-        border-top-color: var(--x-table-total-border-top-color);
-        border-bottom-style: double;
-        border-bottom-width: 3px;
-        border-bottom-color: var(--x-table-total-border-bottom-color);
-      }
-    }
-  }
-`;

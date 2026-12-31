@@ -1,10 +1,8 @@
-import {
-  SalesTaxLiabilityPdfQuery,
-  SalesTaxLiabilityTableQuery,
-} from '@bigcapital/sdk-ts';
-import React, { createContext, useContext, useMemo, ReactNode } from 'react';
-import { transformFilterFormToQuery } from '../common';
+import { keepPreviousData } from '@tanstack/react-query';
+import { createContext, useContext } from 'react';
 import { FinancialReportPage } from '../FinancialReportPage';
+import type { SalesTaxLiabilityTableQuery } from '@bigcapital/sdk-ts';
+import type { ReactNode } from 'react';
 import { useSalesTaxLiabilitySummary } from '@/hooks/query';
 
 type UseSalesTaxLiabilitySummaryResult = ReturnType<
@@ -16,12 +14,11 @@ interface SalesTaxLiabilitySummaryContextValue {
   refetchSalesTaxLiabilitySummary: UseSalesTaxLiabilitySummaryResult['refetch'];
   isFetching: boolean;
   isLoading: boolean;
-  query: SalesTaxLiabilityPdfQuery;
-  filter: Record<string, unknown>;
+  query: SalesTaxLiabilityTableQuery;
 }
 
 interface SalesTaxLiabilitySummaryBootProps {
-  filter: Record<string, unknown>;
+  query: SalesTaxLiabilityTableQuery;
   children?: ReactNode;
 }
 
@@ -29,26 +26,18 @@ const SalesTaxLiabilitySummaryContext = createContext<
   SalesTaxLiabilitySummaryContextValue | undefined
 >(undefined);
 
-/**
- * Sales tax liability summary boot.
- */
+/** Shares the selected dates, accounting basis and number format across the report and exports. */
 function SalesTaxLiabilitySummaryBoot({
-  filter,
+  query,
   ...props
 }: SalesTaxLiabilitySummaryBootProps) {
-  // Transformes the given filter to query.
-  const query = useMemo(
-    () => transformFilterFormToQuery(filter) as SalesTaxLiabilityTableQuery,
-    [filter],
-  );
-
-  // Fetches the sales tax liability summary report.
+  // The SDK serializes the report filters when fetching the sales tax summary.
   const {
     data: salesTaxLiabilitySummary,
     isFetching,
     isLoading,
     refetch,
-  } = useSalesTaxLiabilitySummary(query, { placeholderData: (prev) => prev });
+  } = useSalesTaxLiabilitySummary(query, { placeholderData: keepPreviousData });
 
   const provider: SalesTaxLiabilitySummaryContextValue = {
     salesTaxLiabilitySummary,
@@ -56,7 +45,6 @@ function SalesTaxLiabilitySummaryBoot({
     isFetching,
     isLoading,
     query,
-    filter,
   };
 
   return (
@@ -66,6 +54,7 @@ function SalesTaxLiabilitySummaryBoot({
   );
 }
 
+/** Reads the active sales tax summary and the query used to fetch it. */
 const useSalesTaxLiabilitySummaryContext =
   (): SalesTaxLiabilitySummaryContextValue => {
     const ctx = useContext(SalesTaxLiabilitySummaryContext);

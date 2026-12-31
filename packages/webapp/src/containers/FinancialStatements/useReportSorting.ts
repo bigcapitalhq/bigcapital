@@ -1,4 +1,6 @@
+import { functionalUpdate } from '@tanstack/react-table';
 import { useCallback, useMemo } from 'react';
+import type { OnChangeFn, SortingState } from '@tanstack/react-table';
 
 /**
  * Report table sorting state row.
@@ -51,10 +53,9 @@ export const useFinancialReportSorting = <T extends ReportSortingPageQuery>({
 
   // Stores the sorting state in the page query to let the backend sort the
   // report data instead of sorting the loaded rows on the client.
-  const handleFetchData = useCallback(
-    ({ sortBy }: { sortBy: ReportSortBy[] }) => {
-      const [sortedColumn] = sortBy;
-
+  const onSortingChange = useCallback<OnChangeFn<SortingState>>(
+    (update) => {
+      const [sortedColumn] = functionalUpdate(update, initialSortBy);
       setPageQuery({
         columnSortBy: sortedColumn?.id,
         sortOrder: sortedColumn
@@ -64,18 +65,15 @@ export const useFinancialReportSorting = <T extends ReportSortingPageQuery>({
           : undefined,
       });
     },
-    [setPageQuery],
+    [initialSortBy, setPageQuery],
   );
 
+  // Props that turn the data table into a backend-sorted table.
   return {
-    initialSortBy,
-    handleFetchData,
-    // Props that turn the data table into a backend-sorted table.
-    sortableTableProps: {
-      manualSortBy: true,
-      autoResetSortBy: false,
-      initialSortBy,
-      onFetchData: handleFetchData,
-    },
+    enableSorting: true,
+    manualSorting: true,
+    enableMultiSort: false,
+    state: { sorting: initialSortBy },
+    onSortingChange,
   };
 };

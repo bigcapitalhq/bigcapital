@@ -12,8 +12,8 @@ import classNames from 'classnames';
 import React from 'react';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { FinancialComputeAlert } from '../FinancialReportPage';
+import { cashFlowColumns } from '../statementColumns';
 import { useCashFlowStatementContext } from './CashFlowStatementProvider';
-import { dynamicColumns } from './dynamicColumns';
 import type {
   CashflowStatementXlsxQuery,
   CashflowStatementCsvQuery,
@@ -32,7 +32,7 @@ export const useCashFlowStatementColumns = () => {
 
   return React.useMemo(
     () =>
-      dynamicColumns(
+      cashFlowColumns(
         cashFlowStatement?.columns ?? [],
         cashFlowStatement?.tableRows ?? [],
       ),

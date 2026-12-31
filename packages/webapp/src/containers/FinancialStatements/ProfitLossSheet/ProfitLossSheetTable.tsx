@@ -3,6 +3,7 @@ import { FinancialStatementTable } from '../FinancialStatementTable';
 import { profitLossColumns, useStatementColumns } from '../statementColumns';
 import { useFinancialReportSorting } from '../useReportSorting';
 import { useProfitLossSheetContext } from './ProfitLossProvider';
+import { FinancialSheet } from '@/components';
 
 interface ProfitLossSheetTableProps {
   companyName: string;
@@ -22,21 +23,26 @@ export function ProfitLossSheetTable({
 
   const columns = useStatementColumns(table, profitLossColumns);
 
-  const { sortableTableProps } = useFinancialReportSorting({
+  const sortingProps = useFinancialReportSorting({
     pageQuery,
     setPageQuery,
   });
 
   return (
-    <FinancialStatementTable
-      reportId="profit-loss"
+    <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('profit_loss_sheet')}
       dateText={meta?.formattedDateRange}
       basis={query?.basis}
-      columns={columns}
-      rows={table?.rows}
-      sorting={sortableTableProps}
-    />
+    >
+      <FinancialStatementTable
+        reportId="profit-loss"
+        initialExpansionDepth={3}
+        numFrozenColumns={1}
+        columns={columns}
+        data={table?.rows ?? []}
+        {...sortingProps}
+      />
+    </FinancialSheet>
   );
 }

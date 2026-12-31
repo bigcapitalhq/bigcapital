@@ -3,7 +3,6 @@ import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
-import { transformFilterFormToQuery } from '../common';
 import { useAppQueryString } from '@/hooks';
 import { transformToForm } from '@/utils';
 
@@ -57,9 +56,9 @@ const parseInventoryItemDetailsQuery = (
 };
 
 /**
- * State setter/getter of inventory valuation browser location query.
+ * Reads and updates the inventory item details filters in the browser URL.
  */
-export const useInventoryValuationQuery = () => {
+export const useInventoryItemDetailsQuery = () => {
   // Retrieves location query.
   const [locationQuery, setLocationQuery] = useAppQueryString();
 
@@ -74,17 +73,4 @@ export const useInventoryValuationQuery = () => {
     locationQuery,
     setLocationQuery,
   };
-};
-
-/**
- * Retrieves the inventory valuation http query.
- * @returns {Object}
- */
-export const useInventoryValuationHttpQuery = () => {
-  const { query } = useInventoryValuationQuery();
-
-  return React.useMemo(
-    () => transformFilterFormToQuery(query) as Record<string, unknown>,
-    [query],
-  );
 };

@@ -7,79 +7,15 @@ import {
   Text,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { useMemo } from 'react';
-import intl from 'react-intl-universal';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { useInventoryValuationContext } from './InventoryValuationProvider';
-import type {
-  InventoryValuationXlsxQuery,
-  InventoryValuationCsvQuery,
-} from '@bigcapital/sdk-ts';
 import { AppToaster, If, Stack } from '@/components';
-import { CellTextSpan } from '@/components/Datatable/Cells';
-import { Align } from '@/constants';
 import {
   useInventoryValuationCsvExport,
   useInventoryValuationXlsxExport,
 } from '@/hooks/query';
-import { getColumnWidth } from '@/utils';
 
-export const useInventoryValuationTableColumns = () => {
-  // inventory valuation context
-  const { inventoryValuation } = useInventoryValuationContext();
-  const tableRows = (inventoryValuation as any)?.tableRows ?? [];
-
-  return useMemo(
-    () => [
-      {
-        Header: intl.get('item_name'),
-        accessor: (row: Record<string, unknown>) =>
-          row.code ? `${row.name} - ${row.code}` : row.name,
-        className: 'name',
-        width: 240,
-        textOverview: true,
-      },
-      {
-        Header: intl.get('quantity'),
-        accessor: 'quantityFormatted',
-        Cell: CellTextSpan,
-        className: 'quantityFormatted',
-        width: getColumnWidth(tableRows, `quantityFormatted`, {
-          minWidth: 120,
-        }),
-        textOverview: true,
-        align: Align.Right,
-      },
-      {
-        Header: intl.get('asset_value'),
-        accessor: 'valuationFormatted',
-        Cell: CellTextSpan,
-        className: 'valuation',
-        width: getColumnWidth(tableRows, `valuationFormatted`, {
-          minWidth: 120,
-        }),
-        textOverview: true,
-        align: Align.Right,
-      },
-      {
-        Header: intl.get('average'),
-        accessor: 'averageFormatted',
-        Cell: CellTextSpan,
-        className: 'averageFormatted',
-        width: getColumnWidth(tableRows, `averageFormatted`, {
-          minWidth: 120,
-        }),
-        textOverview: true,
-        align: Align.Right,
-      },
-    ],
-    [tableRows],
-  );
-};
-
-/**
- * inventory valuation progress loading bar.
- */
+/** Shows progress while the inventory valuation report is being fetched. */
 export function InventoryValuationLoadingBar() {
   const { isFetching } = useInventoryValuationContext();
 
@@ -99,8 +35,9 @@ export const InventoryValuationExportMenu = () => {
     isCloseButtonShown: true,
     timeout: 2000,
   };
-  const { query } = useInventoryValuationContext();
+  const { httpQuery } = useInventoryValuationContext();
 
+  /** Shows the current status of an inventory valuation export. */
   const renderToast = (done: boolean) => {
     return (
       <Stack spacing={8}>
@@ -120,13 +57,11 @@ export const InventoryValuationExportMenu = () => {
     );
   };
 
-  const { mutateAsync: xlsxExport } = useInventoryValuationXlsxExport(
-    query as InventoryValuationXlsxQuery,
-  );
-  const { mutateAsync: csvExport } = useInventoryValuationCsvExport(
-    query as InventoryValuationCsvQuery,
-  );
+  const { mutateAsync: xlsxExport } =
+    useInventoryValuationXlsxExport(httpQuery);
+  const { mutateAsync: csvExport } = useInventoryValuationCsvExport(httpQuery);
 
+  /** Updates the export notification when the download finishes. */
   const runExport = async (mutate: () => Promise<unknown>) => {
     const key = AppToaster.show({
       message: renderToast(false),
@@ -144,7 +79,9 @@ export const InventoryValuationExportMenu = () => {
     }
   };
 
+  /** Downloads the filtered inventory valuation as a CSV file. */
   const handleCsvExportBtnClick = () => runExport(csvExport);
+  /** Downloads the filtered inventory valuation as an Excel workbook. */
   const handleXlsxExportBtnClick = () => runExport(xlsxExport);
 
   return (
