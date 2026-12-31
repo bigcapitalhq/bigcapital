@@ -1,13 +1,12 @@
-import { isNegativeAmount } from '@bigcapital/utils';
-import { useMemo, useState } from 'react';
+import { sortFn_alphanumeric } from '@tanstack/react-table';
 import { FinancialStatementTable } from '../FinancialStatementTable';
 import { useStatementColumns } from '../statementColumns';
 import { agingSummaryDynamicColumns } from './dynamicColumns';
+import type { FinancialStatementTableProps } from '../FinancialStatementTable';
 import type {
   PayableAgingTableResponse,
   ReceivableAgingTableResponse,
 } from '@bigcapital/sdk-ts';
-import type { SortingState } from '@tanstack/react-table';
 import { FinancialSheet } from '@/components';
 
 interface AgingSummaryTableProps {
@@ -17,70 +16,47 @@ interface AgingSummaryTableProps {
   report?: ReceivableAgingTableResponse | PayableAgingTableResponse;
 }
 
-/** Compares formatted balances without currency symbols or grouping separators. */
-function balanceValue(amount: string) {
-  const magnitude = Number(
-    amount.match(/[\d][\d,.]*/)?.[0].replace(/,/g, '') ?? 0,
-  );
-  return isNegativeAmount(amount) ? -magnitude : magnitude;
-}
+const defaultColumn: FinancialStatementTableProps['defaultColumn'] = {
+  /** Keeps the grand total below contacts in both sort directions. */
+  sortFn(left, right, columnId) {
+    const totalOrder =
+      Number(left.original.rowTypes[0] === 'total') -
+      Number(right.original.rowTypes[0] === 'total');
+    if (!totalOrder) return sortFn_alphanumeric(left, right, columnId);
 
-/** Renders receivable and payable aging buckets with the total below sorted contacts. */
+    const column = left.table.getColumn(columnId);
+    return column?.getIsSorted() === 'desc' ? -totalOrder : totalOrder;
+  },
+};
+
+/** Renders the receivable or payable aging rows supplied by the report. */
 export function AgingSummaryTable({
   reportId,
   companyName,
   sheetType,
   report,
 }: AgingSummaryTableProps) {
-  const table = report?.table;
-  // The response includes the localized as-of label, which the SDK omits.
-  const meta:
-    | (ReceivableAgingTableResponse['meta'] & { formattedDateRange?: string })
-    | undefined = report?.meta;
+  const { table, meta } = report ?? {};
   const columns = useStatementColumns(table, agingSummaryDynamicColumns);
   const accountColumn =
     reportId === 'ar-aging' ? 'customer_name' : 'vendor_name';
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const data = useMemo(() => {
-    const rows = table?.rows ?? [];
-    const [sort] = sorting;
-    if (!sort || !table) return rows;
-    const index = columns.findIndex((column) => column.id === sort.id);
-    if (index < 0) return rows;
-    const cellIndex = table.columns[index].cellIndex ?? index;
-
-    return [...rows].sort((left, right) => {
-      const totalOrder =
-        Number(left.rowTypes[0] === 'total') -
-        Number(right.rowTypes[0] === 'total');
-      if (totalOrder) return totalOrder;
-      const a = left.cells[cellIndex]?.value ?? '';
-      const b = right.cells[cellIndex]?.value ?? '';
-      const order =
-        sort.id === accountColumn
-          ? a.localeCompare(b, undefined, { numeric: true })
-          : balanceValue(a) - balanceValue(b);
-      return sort.desc ? -order : order;
-    });
-  }, [accountColumn, columns, sorting, table]);
 
   return (
     <FinancialSheet
       companyName={companyName}
       sheetType={sheetType}
-      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
+      // Use the SDK's formatted date without the localized as-of label.
+      dateText={meta?.formattedAsDate}
     >
       <FinancialStatementTable
         reportId={reportId}
         accountColumn={accountColumn}
         columns={columns}
-        data={data}
+        defaultColumn={defaultColumn}
+        data={table?.rows ?? []}
         numFrozenColumns={1}
         enableSorting
         enableMultiSort={false}
-        manualSorting
-        state={{ sorting }}
-        onSortingChange={setSorting}
       />
     </FinancialSheet>
   );
