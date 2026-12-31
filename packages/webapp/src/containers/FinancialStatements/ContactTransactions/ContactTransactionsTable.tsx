@@ -80,10 +80,6 @@ export function ContactTransactionsTable({
 }
 
 const TransactionsSheet = styled(FinancialSheet)`
-  .expand-all {
-    pointer-events: auto;
-  }
-
   .row_type--CUSTOMER.customer_name,
   .row_type--VENDOR.vendor_name,
   .row_type--OPENING_BALANCE,

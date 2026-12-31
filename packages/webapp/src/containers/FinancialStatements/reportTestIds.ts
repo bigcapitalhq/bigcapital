@@ -35,15 +35,17 @@ export const getReportCellTestId =
   (prefix: string) =>
   (row: any, cell: any): string => {
     const type = getRowType(row);
-    // Each contact starts its transaction indexes at zero, so use the full row path.
-    const contactRowId =
-      prefix === 'customers-transactions' || prefix === 'vendors-transactions'
+    // Each contact or item starts its transactions at zero, so use the full row path.
+    const transactionRowId =
+      prefix === 'customers-transactions' ||
+      prefix === 'vendors-transactions' ||
+      prefix === 'inventory-item-details'
         ? row.id
         : undefined;
     // Aging and item reports omit record IDs, so distinguish their cells by row index.
     const id =
       getRowId(row) ??
-      (type === 'contact' || type === 'ITEM' ? row.index : contactRowId);
+      (type === 'contact' || type === 'ITEM' ? row.index : transactionRowId);
     const column = cell?.column?.key ?? cell?.column?.id ?? '';
     return `${prefix}-cell--${type}${id !== undefined ? `--${id}` : ''}--${column}`;
   };

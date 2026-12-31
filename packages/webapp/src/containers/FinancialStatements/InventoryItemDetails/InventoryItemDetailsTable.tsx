@@ -1,118 +1,69 @@
-import React, { useMemo } from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { getReportRowTestId } from '../reportTestIds';
-import { useInventoryItemDetailsColumns } from './components';
+import { FinancialStatementTable } from '../FinancialStatementTable';
+import { useStatementColumns } from '../statementColumns';
+import { dynamicColumns } from './dynamicColumns';
 import { useInventoryItemDetailsContext } from './InventoryItemDetailsProvider';
-import { ReportDataTable, FinancialSheet } from '@/components';
-import { TableStyle } from '@/constants';
-import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+import type { ColumnSizingState } from '@tanstack/react-table';
+import { FinancialSheet } from '@/components';
 
 interface InventoryItemDetailsTableProps {
   companyName: string;
 }
 
-/**
- * Inventory item detail table.
- */
+/** Displays inventory transactions and balances grouped by item. */
 export function InventoryItemDetailsTable({
   // #ownProps
   companyName,
 }: InventoryItemDetailsTableProps) {
   const { inventoryItemDetails } = useInventoryItemDetailsContext();
 
-  // Null-safe access for SDK opaque type.
-  const tableRows = (inventoryItemDetails as any)?.tableRows ?? [];
-  const meta = (inventoryItemDetails as any)?.meta;
+  // Allow for a missing SDK response while the report loads.
+  const { table, meta, query } = inventoryItemDetails ?? {};
 
-  const columns = useInventoryItemDetailsColumns();
-
-  const expandedRows = useMemo(
-    () => defaultExpanderReducer(tableRows, 4),
-    [tableRows],
-  );
+  // Retrieve inventory item details columns.
+  const columns = useStatementColumns(table, dynamicColumns);
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   return (
-    <FinancialSheet
+    <InventoryItemDetailsSheet
       companyName={companyName}
       sheetType={intl.get('inventory_item_details')}
-      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
-      fullWidth={true}
+      dateText={meta?.formattedDateRange}
+      fullWidth
     >
-      <InventoryItemDetailsDataTable
+      <FinancialStatementTable
+        key={JSON.stringify(query)}
+        reportId="inventory-item-details"
+        accountColumn="date"
         columns={columns}
-        data={tableRows}
-        rowClassNames={tableRowTypesToClassnames}
-        rowTestId={getReportRowTestId('inventory-item-details')}
-        noInitialFetch={true}
-        expandable={true}
-        expanded={expandedRows}
-        expandToggleColumn={1}
-        expandColumnSpace={0.8}
-        sticky={true}
-        styleName={TableStyle.Constrant}
+        data={table?.rows ?? []}
+        initialExpansionDepth={1}
+        numFrozenColumns={1}
+        enableGhostCells
+        enableSorting={false}
+        enableColumnResizing
+        state={{ columnSizing }}
+        onColumnSizingChange={setColumnSizing}
       />
-    </FinancialSheet>
+    </InventoryItemDetailsSheet>
   );
 }
 
-const InventoryItemDetailsDataTable = styled(ReportDataTable)`
-  --color-table-text: var(--color-light-gray1);
-  --color-table-total-text: var(--color-light-gray4);
-  --color-table-border: #ececec;
-  --color-report-table-border: var(--color-dark-gray4);
-  --color-table-total-border: #ddd;
-  --color-table-total-border: var(--color-dark-gray4);
+const InventoryItemDetailsSheet = styled(FinancialSheet)`
+  .row_type--ITEM,
+  .row_type--OPENING_ENTRY,
+  .row_type--CLOSING_ENTRY {
+    --bp6-table-dark-cell-text-color: var(--color-light-gray4);
+    font-weight: 500;
+  }
 
-  .table {
-    .tbody {
-      .tr .td {
-        padding-top: 0.3rem;
-        padding-bottom: 0.3rem;
-      }
+  .row_type--CLOSING_ENTRY {
+    border-top: 1px solid var(--color-datatable-constrant-cell-border);
+  }
 
-      .tr:not(.no-results) .td:not(:first-of-type) {
-        border-left: 1px solid var(--color-report-table-border);
-      }
-      .tr:last-child .td {
-        border-bottom: 1px solid var(--color-table-total-border);
-      }
-      .tr.row_type {
-        &--ITEM {
-          .td {
-            &.transaction_type {
-              border-left-color: transparent;
-            }
-            &.date {
-              .cell-inner {
-                white-space: nowrap;
-                position: relative;
-              }
-            }
-          }
-          &:not(:first-child).is-expanded .td {
-            border-top: 1px solid var(--color-table-total-border);
-          }
-        }
-
-        &--ITEM,
-        &--OPENING_ENTRY,
-        &--CLOSING_ENTRY {
-          font-weight: 500;
-
-          .td {
-            color: var(--color-table-total-text);
-          }
-        }
-
-        &--ITEM {
-          &.is-expanded {
-            .td.value .cell-inner {
-              display: none;
-            }
-          }
-        }
-      }
-    }
+  .row_type--ITEM.value[data-expanded] .cell-inner {
+    visibility: hidden;
   }
 `;

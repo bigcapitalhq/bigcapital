@@ -10,7 +10,7 @@ import { InventoryItemDetailsBody } from './InventoryItemDetailsBody';
 import { InventoryItemDetailsDialogs } from './InventoryItemDetailsDialogs';
 import { InventoryItemDetailsHeader } from './InventoryItemDetailsHeader';
 import { InventoryItemDetailsProvider } from './InventoryItemDetailsProvider';
-import { useInventoryValuationQuery } from './utils2';
+import { useInventoryItemDetailsQuery } from './utils';
 import {
   withInventoryItemDetailsActions,
   WithInventoryItemDetailsActionsProps,
@@ -28,7 +28,7 @@ function InventoryItemDetailsInner({
   //#withInventoryItemDetailsActions
   toggleInventoryItemDetailsFilterDrawer: toggleFilterDrawer,
 }: InventoryItemDetailsProps) {
-  const { query, setLocationQuery } = useInventoryValuationQuery();
+  const { query, setLocationQuery } = useInventoryItemDetailsQuery();
 
   // Handle filter submit.
   const handleFilterSubmit = (filter: Record<string, unknown>) => {

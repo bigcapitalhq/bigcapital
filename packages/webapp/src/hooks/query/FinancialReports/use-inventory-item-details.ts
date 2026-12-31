@@ -22,17 +22,11 @@ import type {
   InventoryItemDetailsPdfQuery,
 } from '@bigcapital/sdk-ts';
 
-interface InventoryItemDetailsReport {
-  columns: InventoryItemDetailsTableResponse['table']['columns'];
-  query: InventoryItemDetailsTableResponse['query'];
-  meta: InventoryItemDetailsTableResponse['meta'];
-  tableRows: InventoryItemDetailsTableResponse['table']['rows'];
-}
-
+/** Fetches the inventory item details table, filters and report metadata. */
 export function useInventoryItemDetailsReport(
   query: InventoryItemDetailsTableQuery,
   props?: Omit<
-    UseQueryOptions<InventoryItemDetailsReport, Error>,
+    UseQueryOptions<InventoryItemDetailsTableResponse, Error>,
     'queryKey' | 'queryFn'
   >,
 ) {
@@ -40,13 +34,7 @@ export function useInventoryItemDetailsReport(
   return useQuery({
     ...props,
     queryKey: financialReportsKeys.inventoryItemDetails(query),
-    queryFn: () =>
-      fetchInventoryItemDetailsTable(fetcher, query).then((data) => ({
-        columns: data.table.columns,
-        query: data.query,
-        meta: data.meta,
-        tableRows: data.table.rows,
-      })),
+    queryFn: () => fetchInventoryItemDetailsTable(fetcher, query),
   });
 }
 

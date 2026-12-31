@@ -9,35 +9,14 @@ import {
 } from '@blueprintjs/core';
 import { CircleInfoIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
-import React from 'react';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { FinancialComputeAlert } from '../FinancialReportPage';
 import { useInventoryItemDetailsContext } from './InventoryItemDetailsProvider';
-import { dynamicColumns } from './utils';
-import { useInventoryValuationHttpQuery } from './utils2';
-import type {
-  InventoryItemDetailsXlsxQuery,
-  InventoryItemDetailsCsvQuery,
-} from '@bigcapital/sdk-ts';
 import { AppToaster, If, Stack, FormattedMessage as T } from '@/components';
 import {
   useInventoryItemDetailsCsvExport,
   useInventoryItemDetailsXlsxExport,
 } from '@/hooks/query';
-
-/**
- * Retrieve inventory item details columns.
- */
-export const useInventoryItemDetailsColumns = () => {
-  const { inventoryItemDetails } = useInventoryItemDetailsContext();
-  const columns = (inventoryItemDetails as any)?.columns ?? [];
-  const tableRows = (inventoryItemDetails as any)?.tableRows ?? [];
-
-  return React.useMemo(
-    () => dynamicColumns(columns, tableRows),
-    [columns, tableRows],
-  );
-};
 
 /**
  * inventory item details  loading bar.
@@ -72,7 +51,7 @@ export function InventoryItemDetailsAlerts() {
     return null;
   }
   // Can't continue if the cost compute job is running.
-  if (!(inventoryItemDetails as any)?.meta?.isCostComputeRunning) {
+  if (!inventoryItemDetails?.meta?.isCostComputeRunning) {
     return null;
   }
 
@@ -97,7 +76,7 @@ export function InventoryItemDetailsExportMenu() {
     isCloseButtonShown: true,
     timeout: 2000,
   };
-  const httpQuery = useInventoryValuationHttpQuery();
+  const { httpQuery } = useInventoryItemDetailsContext();
 
   const renderToast = (done: boolean) => {
     return (
@@ -118,12 +97,10 @@ export function InventoryItemDetailsExportMenu() {
     );
   };
 
-  const { mutateAsync: xlsxExport } = useInventoryItemDetailsXlsxExport(
-    httpQuery as InventoryItemDetailsXlsxQuery,
-  );
-  const { mutateAsync: csvExport } = useInventoryItemDetailsCsvExport(
-    httpQuery as InventoryItemDetailsCsvQuery,
-  );
+  const { mutateAsync: xlsxExport } =
+    useInventoryItemDetailsXlsxExport(httpQuery);
+  const { mutateAsync: csvExport } =
+    useInventoryItemDetailsCsvExport(httpQuery);
 
   const runExport = async (mutate: () => Promise<unknown>) => {
     const key = AppToaster.show({

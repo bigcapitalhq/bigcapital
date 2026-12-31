@@ -14,6 +14,7 @@ import {
   findVendorIdByName,
   formatLocalDate,
   readApiAuth,
+  waitForCostCompute,
 } from './_api';
 
 const API_BASE = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
@@ -535,9 +536,53 @@ test.describe('financial reports', () => {
   });
 
   test('should render the Inventory Item Details report.', async ({ page }) => {
-    await page.goto('/financial-reports/inventory-item-details');
+    test.setTimeout(180_000);
+    await waitForCostCompute(API_BASE, readApiAuth());
+    await page.setViewportSize({ width: 1800, height: 900 });
+    const prefix = 'inventory-item-details';
+    await page.goto(`/financial-reports/${prefix}?itemsIds=${itemId}`);
     await waitForReportPage(page, 'Inventory Item Details');
-    await waitForReportRows(page, 'inventory-item-details');
+    await waitForReportRows(page, prefix);
+
+    /** Finds a column across the selected item's movements or closing balance. */
+    const cells = (row: string, key: string) =>
+      page.getByTestId(new RegExp(`^${prefix}-cell--${row}--.+--${key}$`));
+
+    const item = page.getByTestId(`${prefix}-row--ITEM`);
+    const toggle = item.getByRole('button', { name: ITEM_NAME });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(cells('TRANSACTION', 'transaction_type')).toHaveText([
+      'Bill',
+      'Sale invoice',
+    ]);
+    await expect(cells('TRANSACTION', 'quantity')).toHaveText([
+      '5.00',
+      '-2.00',
+    ]);
+    await expect(cells('TRANSACTION', 'running_quantity')).toHaveText([
+      '5.00',
+      '3.00',
+    ]);
+    await expect(cells('TRANSACTION', 'running_value')).toHaveText([
+      '200.00',
+      '120.00',
+    ]);
+    await expect(cells('CLOSING_ENTRY', 'transaction_type')).toHaveText(
+      'Closing balance',
+    );
+    await expect(cells('CLOSING_ENTRY', 'quantity')).toHaveText('3.00');
+    await expect(cells('CLOSING_ENTRY', 'value')).toHaveText('120.00');
+    await expect(cells('CLOSING_ENTRY', 'running_value')).toBeEmpty();
+    await expect(
+      page.locator(`.${prefix} .bp6-table-cell-ghost`).first(),
+    ).toBeVisible();
+
+    await toggle.click();
+    await expect(page.getByTestId(`${prefix}-row--TRANSACTION`)).toHaveCount(0);
+    await expect(cells('CLOSING_ENTRY', 'value')).toHaveCount(0);
+    await page.getByRole('button', { name: 'All items', exact: true }).click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(cells('CLOSING_ENTRY', 'value')).toHaveText('120.00');
   });
 
   test('should render the Sales Tax Liability Summary report.', async ({

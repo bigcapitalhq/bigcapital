@@ -10,7 +10,7 @@ import { InventoryItemDetailsHeaderGeneralPanel } from './InventoryItemDetailsHe
 import {
   getInventoryItemDetailsDefaultQuery,
   getInventoryItemDetailsQuerySchema,
-} from './utils2';
+} from './utils';
 import {
   withInventoryItemDetails,
   WithInventoryItemDetailsProps,

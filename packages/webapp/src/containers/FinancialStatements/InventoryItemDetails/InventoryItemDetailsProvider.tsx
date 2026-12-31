@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { transformFilterFormToQuery } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
+import type { InventoryItemDetailsTableQuery } from '@bigcapital/sdk-ts';
 import { useInventoryItemDetailsReport } from '@/hooks/query';
 
 type UseInventoryItemDetailsReportResult = ReturnType<
@@ -12,7 +13,7 @@ type InventoryItemDetailsContextValue = {
   isInventoryItemDetailsFetching: boolean;
   isInventoryItemDetailsLoading: boolean;
   inventoryItemDetailsRefetch: UseInventoryItemDetailsReportResult['refetch'];
-  httpQuery: Record<string, unknown>;
+  httpQuery: InventoryItemDetailsTableQuery;
   query: Record<string, unknown>;
 };
 
@@ -32,12 +33,13 @@ function InventoryItemDetailsProvider({
   query,
   ...props
 }: InventoryItemDetailsProviderProps) {
-  const requestQuery = useMemo(
-    () => transformFilterFormToQuery(query) as Record<string, unknown>,
+  // Share the inventory item details HTTP query between the table and exports.
+  const requestQuery = useMemo<InventoryItemDetailsTableQuery>(
+    () => transformFilterFormToQuery(query),
     [query],
   );
 
-  // Fetching inventory item details report based on the givne query.
+  // Fetch the inventory item details report for the selected filters.
   const {
     data: inventoryItemDetails,
     isFetching: isInventoryItemDetailsFetching,
