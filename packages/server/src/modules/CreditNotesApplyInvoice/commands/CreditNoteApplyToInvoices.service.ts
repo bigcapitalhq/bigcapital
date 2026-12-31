@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Knex } from 'knex';
-import { sumBy } from 'lodash';
+import { round, sumBy } from 'lodash';
 import {
   ICreditNoteAppliedToInvoice,
   ICreditNoteAppliedToInvoiceModel,
@@ -161,12 +161,16 @@ export class CreditNoteApplyToInvoices {
     invoices: SaleInvoice[],
     entries: ICreditNoteAppliedToInvoice[],
   ) => {
-    const invoiceMap = new Map(invoices.map((inv) => [inv.id, inv]));
-    const invalidEntries = entries.filter((entry) => {
-      const invoice = invoiceMap.get(entry.invoiceId);
-      return invoice != null && invoice.dueAmount < entry.amount;
+    // Entries of the same invoice are added together before comparing.
+    const exceedsDueAmount = invoices.some((invoice) => {
+      const appliedAmount = sumBy(
+        entries.filter((entry) => entry.invoiceId === invoice.id),
+        // Each applied amount is stored with three decimal places.
+        (entry) => round(entry.amount, 3),
+      );
+      return round(invoice.dueAmount, 3) < round(appliedAmount, 3);
     });
-    if (invalidEntries.length > 0) {
+    if (exceedsDueAmount) {
       throw new ServiceError(ERRORS.INVOICES_HAS_NO_REMAINING_AMOUNT);
     }
   };
