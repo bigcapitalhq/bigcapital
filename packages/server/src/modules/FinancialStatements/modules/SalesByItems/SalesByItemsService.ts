@@ -62,6 +62,9 @@ export class SalesByItemsReportService {
         builder.modify('itemsTotals');
         builder.modify('OUTDirection');
 
+        // Count only sales documents, not adjustments, transfers or returns.
+        builder.whereIn('transactionType', ['SaleInvoice', 'SaleReceipt']);
+
         // Filter the inventory items only.
         builder.whereIn('itemId', inventoryItemsIds);
 
