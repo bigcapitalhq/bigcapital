@@ -1,6 +1,5 @@
 import { flow } from 'fp-ts/function';
-import { isEmpty, sum } from 'lodash';
-import { when } from '@/common/fp';
+import { sum } from 'lodash';
 import { IAgingPeriod } from '../AgingSummary/AgingSummary.types';
 import {
   IARAgingSummaryCustomer,
@@ -105,7 +104,7 @@ export class ARAgingSummarySheet extends AgingSummaryReport {
   private filterNoneZeroAccountNode = (
     node: IARAgingSummaryCustomer,
   ): boolean => {
-    return node.total.amount !== 0;
+    return this.isNonZeroAmount(node.total.amount);
   };
 
   /**
@@ -135,14 +134,6 @@ export class ARAgingSummarySheet extends AgingSummaryReport {
   };
 
   /**
-   * Detarmines the customers nodes filter is enabled.
-   * @returns {boolean}
-   */
-  private isCustomersFilterEnabled = (): boolean => {
-    return isEmpty(this.query.customersIds);
-  };
-
-  /**
    * Retrieve customers report.
    * @param {ICustomer[]} customers
    * @return {IARAgingSummaryCustomer[]}
@@ -150,10 +141,7 @@ export class ARAgingSummarySheet extends AgingSummaryReport {
   private customersWalker = (
     customers: ModelObject<Customer>[],
   ): IARAgingSummaryCustomer[] => {
-    return flow(
-      this.customersMapper,
-      when(this.isCustomersFilterEnabled, this.customersFilter),
-    )(customers);
+    return flow(this.customersMapper, this.customersFilter)(customers);
   };
 
   /**

@@ -1,6 +1,5 @@
-import { sum, isEmpty } from 'lodash';
+import { sum } from 'lodash';
 import { flow } from 'fp-ts/function';
-import { when } from '@/common/fp';
 import {
   IAPAgingSummaryData,
   IAPAgingSummaryVendor,
@@ -115,7 +114,7 @@ export class APAgingSummarySheet extends AgingSummaryReport {
   private filterNoneZeroVendorNode = (
     vendorNode: IAPAgingSummaryVendor,
   ): boolean => {
-    return vendorNode.total.amount !== 0;
+    return this.isNonZeroAmount(vendorNode.total.amount);
   };
 
   /**
@@ -142,24 +141,13 @@ export class APAgingSummarySheet extends AgingSummaryReport {
   };
 
   /**
-   * Detarmines whether vendors nodes filter enabled.
-   * @returns {boolean}
-   */
-  private isVendorNodesFilter = (): boolean => {
-    return isEmpty(this.query.vendorsIds);
-  };
-
-  /**
    * Retrieve vendors aging periods.
    * @return {IAPAgingSummaryVendor[]}
    */
   private vendorsSection = (
     vendors: ModelObject<Vendor>[],
   ): IAPAgingSummaryVendor[] => {
-    return flow(
-      this.vendorsMapper,
-      when(this.isVendorNodesFilter, this.vendorsFilter),
-    )(vendors);
+    return flow(this.vendorsMapper, this.vendorsFilter)(vendors);
   };
 
   /**
