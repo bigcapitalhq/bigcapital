@@ -30,6 +30,11 @@
     --bp6-table-dark-background-color: transparent;
     --bp6-table-header-background-color: transparent;
     --bp6-table-dark-header-background-color: transparent;
+
+    // Hide scrolling column labels behind the frozen report header.
+    .#{$ns}-table-quadrant-top-left {
+      background-color: var(--color-bank-transactions-content-background);
+    }
   }
 
   .#{$ns}-table-column-headers {

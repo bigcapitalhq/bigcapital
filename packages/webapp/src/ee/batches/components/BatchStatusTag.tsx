@@ -18,6 +18,14 @@ interface BatchStatusTagProps {
   minimal?: boolean;
 }
 
+/** Checks whether report metadata contains a status supported by the batch tag. */
+export function isBatchStatus(value: unknown): value is BatchStatus {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(STATUS_INTENT, value)
+  );
+}
+
 /**
  * Batch status tag.
  */

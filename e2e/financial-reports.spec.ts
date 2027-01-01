@@ -9,6 +9,7 @@ import {
   createTaxRateViaApi,
   createVendorViaApi,
   enableEnterpriseForTests,
+  fetchAccounts,
   findCustomerIdByName,
   findItemIdByName,
   findVendorIdByName,
@@ -251,27 +252,251 @@ test.describe('financial reports', () => {
     await expect(page).toHaveURL(
       new RegExp(`fromDate=${today}&toDate=${today}&transactionType=Expense`),
     );
-    const row = page
-      .getByTestId(/^expense-details-row--TRANSACTION--/)
+    const reference = page
+      .getByTestId(/^expense-details-cell--TRANSACTION--.*--referenceNumber$/)
       .filter({ hasText: EXPENSE_REFERENCE });
-    await expect(row).toContainText('Rent');
-    await expect(row).toContainText('Petty Cash');
+    await expect(reference).toHaveText(EXPENSE_REFERENCE);
+    const entry = (await reference.getAttribute('data-testId'))!.replace(
+      /--referenceNumber$/,
+      '',
+    );
+    await expect(page.getByTestId(`${entry}--category`)).toHaveText('Rent');
+    await expect(page.getByTestId(`${entry}--paidThrough`)).toHaveText(
+      'Petty Cash',
+    );
+    await expectColumnResize(page, page.getByTitle('Reference #'), reference);
     const total = page.getByTestId('expense-details-row--TOTAL--total');
     await expect(total).toContainText('Total');
-    await expect(total.getByRole('button')).toHaveCount(0);
+    await expect(
+      page.getByTestId(/^expense-details-cell--TOTAL--/).getByRole('button'),
+    ).toHaveCount(0);
     await expect(
       page.getByTestId('expense-details-cell--TOTAL--total--amount'),
     ).toContainText(/\d/);
-    await row.getByRole('button', { name: 'Expense', exact: true }).click();
+    const type = page.getByTestId(`${entry}--transactionType`);
+    const number = page.getByTestId(`${entry}--transactionNumber`);
+    await expect(type).toHaveText('Expense');
+    const references = page.getByText(EXPENSE_REFERENCE, { exact: true });
+    for (const cell of [type, number]) {
+      await cell.getByRole('button').click();
+      await expect(references).toHaveCount(2);
+      await page.keyboard.press('Escape');
+      await expect(references).toHaveCount(1);
+    }
+  });
+
+  test('Expense Details shows an empty message without a total when no entries match', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/financial-reports/expense-details?fromDate=2000-01-01&toDate=2000-01-01',
+    );
+    await waitForReportPage(page, 'Expense Details');
     await expect(
-      page.getByText(EXPENSE_REFERENCE, { exact: true }),
-    ).toHaveCount(2);
+      page.getByText('No expense transactions match these filters.'),
+    ).toBeVisible();
+    await expect(page.getByTestId(/^expense-details-row--/)).toHaveCount(0);
+  });
+
+  test('Reconciliation Status keeps bank balances when a transaction is reconciled', async ({
+    page,
+    request,
+  }) => {
+    const auth = readApiAuth();
+    const headers = {
+      authorization: `Bearer ${auth.accessToken}`,
+      'organization-id': auth.organizationId,
+    };
+    const today = formatLocalDate();
+    const reference = `REC-${faker.string.alphanumeric(6)}`;
+    const bankName = `Reconciliation test bank ${reference}`;
+    const bank = await request.post(`${API_BASE}/api/accounts`, {
+      headers,
+      data: { name: bankName, account_type: 'bank', active: true },
+    });
+    await expect(bank).toBeOK();
+    const { id: accountId } = await bank.json();
+    const expense = await createExpenseViaApi(API_BASE, auth, {
+      paymentAccountName: bankName,
+      referenceNo: reference,
+      paymentDate: today,
+      amount: 72,
+    });
+
+    const prefix = 'reconciliation-status';
+    const path = `/financial-reports/${prefix}?accountId=${accountId}&fromDate=${today}&toDate=${today}`;
+    await page.goto(`${path}&status=U`);
+    await waitForReportPage(page, 'Reconciliation Status');
+    await waitForReportRows(page, prefix);
+    const rows = page.getByTestId(/^reconciliation-status-row--/);
+    await expect(rows).toHaveText([
+      `${bankName} (AED)`,
+      'Opening balance',
+      /\d/,
+      'Closing Balance',
+    ]);
+    /** Locates a cell in the isolated bank account's only transaction. */
+    const transactionCell = (column: string) =>
+      page.getByTestId(
+        new RegExp(`^${prefix}-cell--TRANSACTION--.*--${column}$`),
+      );
+    const status = transactionCell('status');
+    const withdrawal = transactionCell('withdrawal');
+    const closingBalance = page.getByTestId(
+      `${prefix}-cell--CLOSING_BALANCE--closing-balance-${accountId}--withdrawal`,
+    );
+    await expect(status.getByTitle('Unreconciled')).toBeVisible();
+    await expect(transactionCell('type')).toHaveText('Expense');
+    await expect(transactionCell('deposit')).toHaveText('—');
+    await expect(withdrawal).toHaveText('AED72.00');
+    await expect(closingBalance).toHaveText('-AED72.00');
+    await expect(closingBalance).toHaveClass(/is-negative-amount/);
+    await expectColumnResize(page, page.getByTitle('Withdrawal'), withdrawal);
+
+    const reconciliations = `${API_BASE}/api/banking/reconciliations`;
+    const draft = await request.post(reconciliations, {
+      headers,
+      data: { accountId, startDate: today, endDate: today, endingBalance: -72 },
+    });
+    await expect(draft).toBeOK();
+    const { id } = await draft.json();
+    const finished = await request.post(`${reconciliations}/${id}/finish`, {
+      headers,
+      data: {
+        transactions: [
+          { referenceType: 'Expense', referenceId: expense.id, index: 1 },
+        ],
+      },
+    });
+    await expect(finished).toBeOK();
+
+    await page.getByRole('radio', { name: 'Reconciled', exact: true }).click();
+    await expect(
+      status.getByTitle('Reconciled', { exact: true }),
+    ).toBeVisible();
+    await expect(withdrawal).toHaveText('AED72.00');
+    await expect(closingBalance).toHaveText('-AED72.00');
+    await page.goto(`${path}&status=U`);
+    await expect(rows).toHaveText([
+      `${bankName} (AED)`,
+      'Opening balance',
+      'No transactions match the selected status and dates.',
+      'Closing Balance',
+    ]);
+    await expect(closingBalance).toHaveText('-AED72.00');
   });
 
   test('should render the Profit/Loss Sheet report.', async ({ page }) => {
     await page.goto('/financial-reports/profit-loss-sheet');
     await waitForReportPage(page, 'Profit/Loss Sheet');
     await waitForReportRows(page, 'profit-loss');
+  });
+
+  test('Budget vs Actual keeps periods, differences and closing subtotals aligned', async ({
+    page,
+    request,
+  }) => {
+    await enableEnterpriseForTests();
+    const auth = readApiAuth();
+    const accounts = await fetchAccounts(API_BASE, auth);
+    const rent = accounts.find((account) => account.name === 'Rent')!;
+    const cash = accounts.find((account) => account.name === 'Petty Cash')!;
+
+    /** Creates matching monthly entries for each statement hierarchy. */
+    async function createBudget(
+      budgetType: 'profit_and_loss' | 'balance_sheet',
+      accountId: number,
+    ): Promise<{ id: number; name: string }> {
+      const response = await request.post(`${API_BASE}/api/budgets`, {
+        headers: {
+          authorization: `Bearer ${auth.accessToken}`,
+          'organization-id': auth.organizationId,
+        },
+        data: {
+          name: `Report budget ${faker.string.alphanumeric(8)}`,
+          budget_type: budgetType,
+          from_date: '2024-01-01',
+          to_date: '2024-02-29',
+          entries: [
+            { account_id: accountId, date: '2024-01-01', amount: 120 },
+            { account_id: accountId, date: '2024-02-01', amount: 230 },
+          ],
+        },
+      });
+      await expect(response).toBeOK();
+      return response.json();
+    }
+
+    const profitLoss = await createBudget('profit_and_loss', rent.id);
+    const balanceSheet = await createBudget('balance_sheet', cash.id);
+    const path = `/financial-reports/budget-vs-actual?budgetId=${profitLoss.id}&filterByOption=budget-accounts`;
+    await page.goto(
+      `${path}&showDifference=true&showDifferencePercentage=true`,
+    );
+    await waitForReportRows(page, 'budget-vs-actual');
+
+    const account = page.getByTestId(
+      `budget-vs-actual-row--ACCOUNT--account:${rent.id}`,
+    );
+    /** Locates a comparison by its period key even when optional columns change. */
+    const cell = (key: string) =>
+      page.getByTestId(
+        `budget-vs-actual-cell--ACCOUNT--account:${rent.id}--${key}`,
+      );
+    const accountHeader = page.getByTitle('Account name', { exact: true });
+    await expect(accountHeader).toHaveCount(1);
+    await expect(page.getByTitle('Jan 2024', { exact: true })).toBeVisible();
+    await expect(page.getByTitle('Feb 2024', { exact: true })).toBeVisible();
+    await expect(account).toHaveText('Rent');
+    await expect(cell('budget_2024-01')).toHaveText('120.00');
+    await expect(cell('actual_2024-01')).toHaveText('');
+    await expect(cell('budget_2024-02')).toHaveText('230.00');
+    await expect(cell('difference_2024-01')).toHaveText('-120.00');
+    await expect(cell('difference_percentage_2024-01')).toHaveText('-%100.00');
+    await expectColumnResize(page, accountHeader, account);
+    const accountX = (await account.boundingBox())!.x;
+    await cell('total_budget').scrollIntoViewIfNeeded();
+    await expect(cell('total_budget')).toBeInViewport();
+    await expect(cell('total_budget')).toContainText('350.00');
+    expect((await account.boundingBox())!.x).toBe(accountX);
+
+    const toggle = page
+      .getByTestId('budget-vs-actual-row--SECTION--EXPENSES')
+      .getByTestId('expand-toggle');
+    const section = page
+      .getByTestId('budget-vs-actual-cell--SECTION--EXPENSES--total_budget')
+      .locator('.cell-inner');
+    const subtotal = page.getByTestId(
+      'budget-vs-actual-cell--TOTAL--EXPENSES--total_budget',
+    );
+    await expect(section).toBeHidden();
+    await expect(subtotal).toContainText('350.00');
+    await toggle.click();
+    await expect(account).toHaveCount(0);
+    await expect(subtotal).toHaveCount(0);
+    await expect(section).toBeVisible();
+    await expect(section).toContainText('350.00');
+
+    await page.goto(path);
+    await expect(cell('budget_2024-02')).toHaveText('230.00');
+    await expect(cell('difference_2024-01')).toHaveCount(0);
+    await expect(cell('difference_percentage_2024-01')).toHaveCount(0);
+    await expect(cell('total_budget')).toContainText('350.00');
+
+    // A balance sheet opens its own account tree and shows closing balances without a total group.
+    await page.getByRole('button', { name: 'Customize Report' }).click();
+    const drawer = page.getByTestId('financial-report-drawer');
+    await drawer.getByRole('button', { name: profitLoss.name }).click();
+    await page.getByText(balanceSheet.name, { exact: true }).click();
+    await drawer.getByRole('button', { name: 'Calculate report' }).click();
+    await expect(
+      page.getByTestId(
+        `budget-vs-actual-cell--ACCOUNT--account:${cash.id}--budget_2024-02`,
+      ),
+    ).toHaveText('350.00');
+    await expect(
+      page.getByTestId(/^budget-vs-actual-cell--.*--total_budget$/),
+    ).toHaveCount(0);
   });
 
   for (const [path, prefix, total] of [
@@ -281,8 +506,10 @@ test.describe('financial reports', () => {
     test(`should keep quarterly comparisons distinct in ${path}.`, async ({
       page,
     }) => {
+      // Request four quarters even when the year-to-date default only covers Q1.
+      const year = new Date().getFullYear();
       await page.goto(
-        `/financial-reports/${path}?displayColumnsType=quarter&previousYear=true`,
+        `/financial-reports/${path}?fromDate=${year}-01-01&toDate=${year}-12-31&displayColumnsType=quarter&previousYear=true`,
       );
       await waitForReportRows(page, prefix);
       await expect(
@@ -689,6 +916,86 @@ test.describe('financial reports', () => {
     await page.getByRole('button', { name: 'All items', exact: true }).click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(cells('CLOSING_ENTRY', 'value')).toHaveText('120.00');
+  });
+
+  test('Batch Details shows batch status, quantities and the filtered empty state', async ({
+    page,
+    request,
+  }) => {
+    await enableEnterpriseForTests();
+    const auth = readApiAuth();
+    const headers = {
+      authorization: `Bearer ${auth.accessToken}`,
+      'organization-id': auth.organizationId,
+    };
+    const boot = await request.get(`${API_BASE}/api/dashboard/boot`, {
+      headers,
+    });
+    await expect(boot).toBeOK();
+    const { features } = await boot.json();
+    const enabled = features.find(
+      (feature: { name: string }) => feature.name === 'batch_tracking',
+    ).is_accessible;
+
+    /** Changes only the batch tracking switch for this test organization. */
+    const setBatchTracking = async (value: boolean) => {
+      const response = await request.put(`${API_BASE}/api/settings`, {
+        headers,
+        data: {
+          options: [{ group: 'features', key: 'batch_tracking', value }],
+        },
+      });
+      await expect(response).toBeOK();
+    };
+
+    const batchNumber = `LOT-${faker.string.alphanumeric(8)}`;
+    const reference = `Manufacturer reference ${batchNumber}`;
+    if (!enabled) await setBatchTracking(true);
+    try {
+      const response = await request.post(`${API_BASE}/api/batches`, {
+        headers,
+        data: {
+          item_id: itemId,
+          batch_number: batchNumber,
+          batch_ref: reference,
+          quantity: 12.5,
+        },
+      });
+      await expect(response).toBeOK();
+      const { id } = await response.json();
+      const path = `/financial-reports/batch-details?search=${batchNumber}`;
+      await page.goto(path);
+      await waitForReportPage(page, 'Batch Details Report');
+      await waitForReportRows(page, 'batch-details');
+
+      const item = page.getByTestId(`batch-details-row--BATCH--${id}`);
+      /** Finds a report value for this batch independently of the column order. */
+      const cell = (key: string) =>
+        page.getByTestId(`batch-details-cell--BATCH--${id}--${key}`);
+      await expect(item).toHaveText(ITEM_NAME);
+      await expect(cell('batch_number')).toHaveText(batchNumber);
+      await expect(cell('batch_status').locator('.bp6-tag')).toHaveText(
+        'Active',
+      );
+      await expect(cell('quantity_in')).toHaveText('12.50');
+      await expect(cell('quantity_out')).toHaveText('0.00');
+      await expect(cell('quantity_on_hand')).toHaveText('12.50');
+      await cell('batch_ref').hover();
+      await expect(page.locator('.bp6-tooltip')).toHaveText(reference);
+      await expectColumnResize(page, page.getByTitle('Item Name'), item);
+      const itemX = (await item.boundingBox())!.x;
+      await cell('quantity_on_hand').scrollIntoViewIfNeeded();
+      await expect(cell('quantity_on_hand')).toBeInViewport();
+      expect((await item.boundingBox())!.x).toBe(itemX);
+
+      await page.goto(`${path}&status=expired`);
+      await expect(
+        page.getByText('There are no batches matching the selected filters.'),
+      ).toBeVisible();
+      await expect(item).toHaveCount(0);
+    } finally {
+      if (!enabled) await setBatchTracking(false);
+    }
   });
 
   test('should render the Sales Tax Liability Summary report.', async ({

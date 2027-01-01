@@ -9,7 +9,6 @@ import type {
   BalanceSheetColumnKey,
   ProfitLossColumnKey,
 } from '@bigcapital/sdk-ts';
-import { Align } from '@/constants';
 import { getColumnWidth, treeToList } from '@/utils';
 
 export interface ReportColumn {
@@ -18,23 +17,6 @@ export interface ReportColumn {
   cellIndex?: number;
   children?: ReportColumn[];
 }
-
-export interface StatementColumn {
-  key: string;
-  Header?: string;
-  id?: string;
-  accessor?: string;
-  className?: string;
-  width?: number;
-  sticky?: (typeof Align)[keyof typeof Align];
-  align?: (typeof Align)[keyof typeof Align];
-  textOverview?: boolean;
-  disableSortBy?: boolean;
-  money?: boolean;
-  columns?: StatementColumn[];
-}
-
-type ColumnMapper = (column: ReportColumn) => StatementColumn;
 
 /**
  * Keeps column construction in sync with the current report table.
@@ -50,28 +32,50 @@ export function useStatementColumns<Row, Column>(
 }
 
 /**
- * Maps a server column key and label to a display header.
+ * Maps a server column key and label to a display header and connects it to
+ * the indexed value in each report row.
  */
-export const statementColumnHeader = (column: ReportColumn) => ({
-  key: column.key,
-  Header: column.label,
+export const statementCellColumn = (
+  { cellIndex, key, label }: ReportColumn,
+  rows: StatementRow[],
+  {
+    spacing,
+    numeric,
+    size,
+  }: { spacing: number; numeric: boolean; size?: number },
+): FinancialStatementColumn => ({
+  id: key,
+  header: label,
+  /** Reads the server-formatted amount or account label. */
+  accessorFn: (row) =>
+    cellIndex == null ? '' : (row.cells[cellIndex]?.value ?? ''),
+  size:
+    size ??
+    getColumnWidth(
+      rows,
+      `cells[${cellIndex}].value`,
+      { magicSpacing: spacing, minWidth: numeric ? 100 : 300 },
+      label,
+    ),
+  meta: {
+    bodyCellClassName: `td ${key}`,
+    bodyCellInnerClassName: 'cell-inner',
+    textAlign: numeric ? 'right' : 'left',
+    tabularNums: numeric,
+    verticalAlign: 'middle',
+  },
 });
 
 /**
- * Connects a column to the indexed value in each report row.
+ * Gives the frozen account column its own header band so Blueprint does not repeat its label.
  */
-export const statementCellColumn = (column: ReportColumn) => ({
-  ...statementColumnHeader(column),
-  accessor: `cells[${column.cellIndex}].value`,
-});
-
-/**
- * Keeps the account column visible during horizontal scrolling.
- */
-export const statementAccountColumn = (column: ReportColumn) => ({
-  ...statementCellColumn(column),
-  sticky: Align.Left,
-  textOverview: true,
+export const statementAccountColumn = (
+  leaf: FinancialStatementColumn,
+): FinancialStatementColumn => ({
+  id: `group-${leaf.id}`,
+  header: '',
+  columns: [leaf],
+  enableSorting: false,
 });
 
 /**
@@ -79,12 +83,13 @@ export const statementAccountColumn = (column: ReportColumn) => ({
  */
 export const statementColumnGroup = (
   column: ReportColumn,
-  mapChild: ColumnMapper,
-) => ({
-  ...statementColumnHeader(column),
+  mapChild: (child: ReportColumn) => FinancialStatementColumn,
+): FinancialStatementColumn => ({
+  id: `group-${column.key}`,
+  header: column.label,
   columns: pipe(column.children ?? [], A.map(mapChild)),
-  align: Align.Center,
-  disableSortBy: true,
+  enableSorting: false,
+  meta: { textAlign: 'center', verticalAlign: 'middle' },
 });
 
 const comparisonKeys = [
@@ -133,31 +138,16 @@ function financialColumns({
       column: ReportColumn,
       period: boolean,
     ): FinancialStatementColumn {
-      const { cellIndex, key, label } = column;
+      const { cellIndex, key } = column;
       const account = key === 'name';
-      const size =
-        account && accountWidth
-          ? accountWidth
-          : getColumnWidth(
-              allRows,
-              `cells[${cellIndex}].value`,
-              { magicSpacing: spacing, minWidth: account ? 300 : 100 },
-              label,
-            );
       return {
+        ...statementCellColumn(column, allRows, {
+          spacing,
+          numeric: !account,
+          size: account ? accountWidth : undefined,
+        }),
         id: period ? `period-${cellIndex}` : key,
-        header: label,
-        accessorFn: (row) =>
-          cellIndex == null ? '' : (row.cells[cellIndex]?.value ?? ''),
-        size,
         enableSorting: !period && sortableKeys.has(key),
-        meta: {
-          bodyCellClassName: `td ${key}`,
-          bodyCellInnerClassName: 'cell-inner',
-          textAlign: account ? 'left' : 'right',
-          tabularNums: !account,
-          verticalAlign: 'middle',
-        },
       };
     }
 
@@ -176,29 +166,16 @@ function financialColumns({
           { ...column, cellIndex: column.cellIndex ?? index },
           period,
         );
-        // Give the account header its own band so Blueprint does not repeat it.
         if (grouped && column.key === 'name') {
-          return {
-            id: 'group-name',
-            header: '',
-            columns: [leaf],
-            enableSorting: false,
-          };
+          return statementAccountColumn(leaf);
         }
         return leaf;
       }
 
       // Map totals and the supported comparison or percentage columns.
-      return {
-        id: `group-${column.key}`,
-        header: column.label,
-        columns: pipe(
-          column.children,
-          A.map((child) => valueColumn(child, period)),
-        ),
-        enableSorting: false,
-        meta: { textAlign: 'center', verticalAlign: 'middle' },
-      };
+      return statementColumnGroup(column, (child) =>
+        valueColumn(child, period),
+      );
     }
 
     const mapped = pipe(columns, A.mapWithIndex(mapColumn));

@@ -1,6 +1,7 @@
 import { useBudgetVsActualContext } from './BudgetVsActualBoot';
 import { budgetVsActualDynamicColumns } from './dynamicColumns';
-import { LegacyFinancialStatementTable } from '@/containers/FinancialStatements/LegacyFinancialStatementTable';
+import { FinancialSheet } from '@/components';
+import { FinancialStatementTable } from '@/containers/FinancialStatements/FinancialStatementTable';
 import { useStatementColumns } from '@/containers/FinancialStatements/statementColumns';
 import { useCurrentOrganizationName } from '@/hooks/query';
 
@@ -15,16 +16,23 @@ export function BudgetVsActualTable() {
   const columns = useStatementColumns(table, budgetVsActualDynamicColumns);
 
   return (
-    <LegacyFinancialStatementTable
-      reportId="budget-vs-actual"
+    <FinancialSheet
       companyName={organizationName}
       sheetType={meta?.sheetName ?? 'Budget vs Actual'}
       dateText={meta?.formattedDateRange}
       basis={query?.basis}
-      columns={columns}
-      rows={table?.rows}
-      initialExpansionDepth={Number.POSITIVE_INFINITY}
-      headerLoading={true}
-    />
+    >
+      {/* Reset expansion when the new budget's rows replace the previous report. */}
+      <FinancialStatementTable
+        key={query?.budgetId}
+        reportId="budget-vs-actual"
+        accountColumn="account"
+        columns={columns}
+        data={table?.rows ?? []}
+        initialExpansionDepth={Number.POSITIVE_INFINITY}
+        numFrozenColumns={1}
+        enableSorting={false}
+      />
+    </FinancialSheet>
   );
 }
