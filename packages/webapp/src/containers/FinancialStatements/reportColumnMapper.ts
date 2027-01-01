@@ -10,7 +10,7 @@ import { getColumnWidth } from '@/utils';
 export type IndexedReportColumn = ReportColumn & { cellIndex: number };
 export type ReportColumnOptions = Pick<
   FinancialStatementColumn,
-  'header' | 'size' | 'meta' | 'sortFn'
+  'header' | 'size' | 'meta' | 'sortFn' | 'cell'
 >;
 type ColumnMatcher = (
   column: IndexedReportColumn,

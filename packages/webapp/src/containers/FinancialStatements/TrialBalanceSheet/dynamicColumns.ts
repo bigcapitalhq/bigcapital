@@ -2,12 +2,11 @@ import * as FA from 'fp-ts/Array';
 import * as FF from 'fp-ts/function';
 import * as FO from 'fp-ts/Option';
 import intl from 'react-intl-universal';
+import type { FinancialStatementColumn as TrialBalanceColumn } from '../FinancialStatementTable';
 import type {
   TrialBalanceColumnKey,
   TrialBalanceTableResponse,
 } from '@bigcapital/sdk-ts';
-import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import type { ColumnDef } from '@tanstack/react-table';
 import { getColumnWidth, treeToList } from '@/utils';
 import { firstMatch, when } from '@/utils/fp';
 
@@ -15,7 +14,6 @@ type TrialBalanceData = TrialBalanceTableResponse['table'];
 export type TrialBalanceRow = TrialBalanceData['rows'][number];
 type ServerColumn = TrialBalanceData['columns'][number];
 type IndexedColumn = ServerColumn & { cellIndex: number };
-type TrialBalanceColumn = ColumnDef<BP_TableFeatures, TrialBalanceRow, unknown>;
 type ColumnOptions = Pick<TrialBalanceColumn, 'size' | 'meta' | 'cell'>;
 type ColumnMatcher = (column: IndexedColumn) => FO.Option<ColumnOptions>;
 

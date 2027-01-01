@@ -8,18 +8,25 @@ import styled from 'styled-components';
 import { getReportCellTestId, getReportRowTestId } from './reportTestIds';
 import { statementAmount, statementCellClassName } from './statementCells';
 import { useReportColumnSizing } from './useReportColumnSizing';
+import type { TransactionReference } from './utils/transactionDrawer';
 import type { components } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
 import { DASHBOARD_ROW_EXPANDER_ICON_PROPS } from '@/components/Datatable/blueprintTable';
 import { NS } from '@/constants/classes';
 
-export type StatementRow = components['schemas']['FinancialTableRowDto'];
+type FinancialRow = components['schemas']['FinancialTableRowDto'];
+// The base SDK row leaves IDs and report-specific metadata unspecified.
+export type StatementRow = Omit<FinancialRow, 'id' | 'meta'> & {
+  id: FinancialRow['id'] | string | number;
+  meta?: Partial<TransactionReference> & Record<string, unknown>;
+};
 export type FinancialStatementColumn =
   BP_TableProps<StatementRow>['columns'][number];
 
 export type FinancialStatementTableProps = BP_TableProps<StatementRow> & {
   reportId?: string;
   accountColumn?: string;
+  /** Maximum depth of rows expanded on load. */
   initialExpansionDepth?: number;
   noResults?: string;
 };
@@ -78,7 +85,7 @@ function expandedSections(rows: readonly StatementRow[], depth: number) {
   return expanded;
 }
 
-/** Renders a sortable financial statement with expandable accounts and formatted totals. */
+/** Renders the account hierarchy and closing subtotals for financial statements. */
 export function FinancialStatementTable({
   reportId = 'financial-statement',
   accountColumn = 'name',
@@ -119,6 +126,8 @@ export function FinancialStatementTable({
         getCellProps={(cell) => ({
           className: statementCellClassName(cell),
           'data-expanded': cell.row.getIsExpanded() || undefined,
+          'data-last-row':
+            cell.row.original === data[data.length - 1] || undefined,
           'data-testId':
             cell.column.id === accountColumn
               ? rowTestId(cell.row)
@@ -159,8 +168,8 @@ const StatementDataTable = styled.div`
       inset 0 -1px var(--color-datatable-constrant-head-border);
   }
 
-  &:is(.balance-sheet, .profit-loss, .cash-flow)
-    [data-expanded]:not(.name)
+  &:is(.balance-sheet, .profit-loss, .cash-flow, .budget-vs-actual)
+    [data-expanded]:not(.name, .account)
     .cell-inner {
     visibility: hidden;
   }
@@ -187,6 +196,7 @@ const StatementDataTable = styled.div`
   .row_type--Total,
   &:is(
       .trial-balance,
+      .expense-details,
       .customers-balance,
       .vendors-balance,
       .sales-by-items,
@@ -196,6 +206,7 @@ const StatementDataTable = styled.div`
     )
     .row_type--TOTAL,
   &.profit-loss .row_type--TOTAL.row-id--NET_INCOME,
+  &.budget-vs-actual .row_type--TOTAL[data-last-row],
   &.cash-flow .row-id--CASH_END_PERIOD,
   .row_type--TOTAL.row-id--ASSETS,
   .row_type--TOTAL.row-id--LIABILITY_EQUITY {

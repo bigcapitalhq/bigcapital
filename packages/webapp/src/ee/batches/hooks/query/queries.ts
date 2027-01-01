@@ -92,8 +92,8 @@ export interface BatchDetailsReportResponse {
   table: {
     columns: Array<{ key: string; label: string }>;
     rows: Array<{
-      id?: string;
-      rowTypes?: string[];
+      id: string;
+      rowTypes: string[];
       meta?: { status?: BatchStatus };
       cells: Array<{ key: string; value: string }>;
     }>;
