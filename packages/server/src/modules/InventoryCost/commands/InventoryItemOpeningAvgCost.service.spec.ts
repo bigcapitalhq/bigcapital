@@ -19,8 +19,11 @@ describe('InventoryItemOpeningAvgCostService', () => {
 
       const cutoffs: unknown[] = [];
       const db = knex({ client: 'mysql2' });
+      /** Returns a stub so that no database connection is opened. */
       db.client.acquireConnection = async () => ({});
+      /** Does nothing, as the stub connection needs no release. */
       db.client.releaseConnection = async () => {};
+      /** Records the date cutoff of each query and returns no rows. */
       db.client._query = async (_connection, query) => {
         cutoffs.push(query.bindings[0]);
         return { ...query, response: [[], []] };
