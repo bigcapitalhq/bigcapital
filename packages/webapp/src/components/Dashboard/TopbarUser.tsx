@@ -6,19 +6,26 @@ import {
   Classes,
   Popover,
   Position,
+  SegmentedControl,
 } from '@blueprintjs/core';
 import { CheckIcon, ClipboardIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
+import { AppearanceIcon } from './AppearanceIcon';
 import { UpgradeToGoMenuItem } from './UpgradeToGoMenuItem';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import { FormattedMessage as T } from '@/components';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useAuthenticatedAccount } from '@/hooks/query';
 import { useAuthActions, useAuthOrganizationId } from '@/hooks/state';
+import { useThemePreference } from '@/hooks/useThemePreference';
 import { useClipboard } from '@/hooks/utils/useClipboard';
 import { firstLettersArgs } from '@/utils';
+import {
+  THEME_PREFERENCES,
+  parseThemePreference,
+} from '@/utils/theme-preference';
 
 /**
  * Dashboard topbar user.
@@ -34,6 +41,19 @@ function DashboardTopbarUser({
   const { data: user } = useAuthenticatedAccount();
   const organizationId = useAuthOrganizationId();
   const clipboard = useClipboard();
+  const { preference, setThemePreference } = useThemePreference();
+  // Icon-only segments: an empty label stops Blueprint falling back to the
+  // raw value as button text; the icon carries the accessible name.
+  const appearanceOptions = THEME_PREFERENCES.map((value) => ({
+    value,
+    label: '',
+    icon: (
+      <AppearanceIcon
+        preference={value}
+        label={intl.get(`appearance.${value}`)}
+      />
+    ),
+  }));
 
   /** Copies only the active organization's ID. */
   const copyOrganizationId = () => {
@@ -81,6 +101,24 @@ function DashboardTopbarUser({
               shouldDismissPopover={false}
             />
           )}
+          <MenuDivider />
+          <li
+            className={'menu-item--appearance'}
+            data-testId={'appearance-switch'}
+          >
+            <span>
+              <T id={'appearance.title'} />
+            </span>
+            <SegmentedControl
+              size="small"
+              aria-label={intl.get('appearance.title')}
+              options={appearanceOptions}
+              value={preference}
+              onValueChange={(value) =>
+                setThemePreference(parseThemePreference(value))
+              }
+            />
+          </li>
           <MenuDivider />
           <MenuItem
             text={<T id={'keyboard_shortcuts'} />}

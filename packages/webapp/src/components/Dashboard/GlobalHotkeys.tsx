@@ -5,22 +5,16 @@ import { useHistory } from 'react-router-dom';
 import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithUniversalSearchActionsProps } from '@/containers/UniversalSearch/withUniversalSearchActions';
-import { NS } from '@/constants/classes';
 import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { withUniversalSearchActions } from '@/containers/UniversalSearch/withUniversalSearchActions';
+import { useThemePreference } from '@/hooks/useThemePreference';
 import { getDashboardRoutes } from '@/routes/dashboard';
 
 interface GlobalHotkeyRoute {
   path: string;
   hotkey?: string;
 }
-
-const handleToggleDarkMode = () => {
-  const dark = !document.body.classList.contains(`${NS}-dark`);
-  document.documentElement.classList.toggle(`${NS}-dark`, dark);
-  document.body.classList.toggle(`${NS}-dark`, dark);
-};
 
 type GlobalHotkeysProps = Pick<
   WithDashboardActionsProps,
@@ -40,6 +34,7 @@ function GlobalHotkeys({
   openDialog,
 }: GlobalHotkeysProps) {
   const history = useHistory();
+  const { toggleTheme } = useThemePreference();
   const routes = getDashboardRoutes() as GlobalHotkeyRoute[];
 
   const globalHotkeys = routes
@@ -76,7 +71,7 @@ function GlobalHotkeys({
     }, 0);
   });
   useHotkeys('shift+h', () => {
-    handleToggleDarkMode();
+    toggleTheme();
   });
 
   return <div></div>;
