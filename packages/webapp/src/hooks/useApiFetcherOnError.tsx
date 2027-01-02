@@ -100,6 +100,16 @@ export function useApiFetcherOnError(suppressServerErrorToast = false) {
           AppToaster.show({ message, intent: Intent.DANGER });
         }
         if (
+          errors.find(
+            (e) => e.type === ERROR.INVENTORY_ITEM_QUANTITY_NOT_POSITIVE,
+          )
+        ) {
+          AppToaster.show({
+            message: intl.get('inventory_item_quantity_not_positive'),
+            intent: Intent.DANGER,
+          });
+        }
+        if (
           errors.find((e) => e.type === 'ORGANIZATION.SUBSCRIPTION.INACTIVE')
         ) {
           setGlobalErrors({ subscriptionInactive: true });
