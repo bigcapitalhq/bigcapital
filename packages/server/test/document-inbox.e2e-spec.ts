@@ -162,6 +162,14 @@ describe('Documents email inbox', () => {
       .send({ action });
   }
 
+  /** Submit the editable part of the current member's inbox address. */
+  function rename(prefix: string, user = owner) {
+    return request(app.getHttpServer())
+      .patch(path + '/address')
+      .set(user.headers)
+      .send({ prefix });
+  }
+
   /** Run the real worker synchronously so races with review requests are deterministic. */
   function run(
     data: ReceiptJob = queued.at(-1),
@@ -317,6 +325,52 @@ describe('Documents email inbox', () => {
     expect((await get('/messages')).body.total).toBe(0);
     expect(queued).toEqual([]);
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  /** Keep identical prefixes private to each owner and route only the complete current address. */
+  it('renames a prefix without replacing the random suffix or existing receipts', async () => {
+    await send(email([])).expect(200);
+    await post('/address', {}, colleague).expect(204);
+    const other = (await get('', colleague)).body.address;
+    await rename('NY-Invoices').expect(204);
+    await rename('ny-invoices', colleague).expect(204);
+    const renamed = address.replace(/^docs-/, 'ny-invoices-');
+    expect((await get()).body.address).toBe(renamed);
+    expect((await get('', colleague)).body.address).toBe(
+      other.replace(/^docs-/, 'ny-invoices-'),
+    );
+    await send(email()).expect(200);
+    expect(queued).toHaveLength(0);
+    await send(email(['bill.png'], owner.email, renamed)).expect(200);
+    expect(queued).toHaveLength(1);
+    expect((await get('/messages')).body.total).toBe(2);
+    expect((await get('/messages', colleague)).body.total).toBe(0);
+
+    await settings('rotate').expect(204);
+    const rotated = (await get()).body.address;
+    expect(rotated).toMatch(/^ny-invoices-[a-f0-9]{32}@receive\.example\.org$/);
+    expect(rotated).not.toBe(renamed);
+    await send(email(['bill.png'], owner.email, renamed)).expect(200);
+    expect(queued).toHaveLength(1);
+  });
+
+  /** Reject attempts to change a suffix or domain and leave disabled addresses untouched. */
+  it('limits edits to valid prefixes on an enabled inbox', async () => {
+    for (const invalid of ['', 'a@other.org', '-bad', 'a..b', 'x'.repeat(32)]) {
+      await rename(invalid).expect(400);
+    }
+    await request(app.getHttpServer())
+      .patch(path + '/address')
+      .set(owner.headers)
+      .send({ prefix: 'other', suffix: 'a'.repeat(32), domain: 'other.org' })
+      .expect(400);
+    expect((await get()).body.address).toBe(address);
+    await rename('x'.repeat(31)).expect(204);
+    const longest = address.replace(/^docs-/, 'x'.repeat(31) + '-');
+    expect((await get()).body.address).toBe(longest);
+    await settings('disable').expect(204);
+    await rename('disabled').expect(409);
+    expect((await get()).body.address).toBe(longest);
   });
 
   /** Keep metadata and private bytes out of shared documents and another member's inbox. */

@@ -1,8 +1,10 @@
 import { randomBytes, randomInt } from 'node:crypto';
+import { inboxPrefixLimit, parseInboxAlias } from '@bigcapital/utils';
 import { compare, hash } from 'bcrypt';
 import {
   BadGatewayException,
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Inject,
@@ -66,18 +68,40 @@ export class InboxSettings {
       .ignore();
   }
 
+  /** Keep the server-issued suffix and reject a concurrent rotation or suspension. */
+  async updatePrefix(prefix: string): Promise<void> {
+    this.requireEnabled();
+    const { id, alias, enabled } = this.access.currentInbox();
+    const current = parseInboxAlias(alias);
+    if (!enabled || !current) throw new ConflictException('Inbox unavailable.');
+    if (prefix.length > inboxPrefixLimit(this.config.domain)) {
+      throw new BadRequestException('Inbox address is too long.');
+    }
+    const next = prefix.toLowerCase() + '-' + current.suffix;
+    if (next === alias) return;
+    const changed = await this.inboxes
+      .query()
+      .where({ id, alias, enabled: true })
+      .patch({ alias: next });
+    if (!changed) throw new ConflictException('Inbox address changed.');
+  }
+
   /** Rotate the address or change intake without removing previously received files. */
   async update(
     action: 'rotate' | 'enable' | 'disable' | 'manual',
   ): Promise<void> {
-    const { id } = this.access.currentInbox();
+    const { id, alias } = this.access.currentInbox();
     if (action === 'rotate' || action === 'enable') this.requireEnabled();
+    if (action === 'rotate') {
+      const changed = await this.inboxes
+        .query()
+        .where({ id, alias })
+        .patch({ alias: this.newAlias(parseInboxAlias(alias)?.prefix) });
+      if (!changed) throw new ConflictException('Inbox address changed.');
+      return;
+    }
     const patch =
-      action === 'rotate'
-        ? { alias: this.newAlias() }
-        : action === 'manual'
-          ? manual
-          : { enabled: action === 'enable' };
+      action === 'manual' ? manual : { enabled: action === 'enable' };
     await this.inboxes.query().findById(id).patch(patch);
   }
 
@@ -178,9 +202,9 @@ export class InboxSettings {
     }
   }
 
-  /** Use a random local part that contains no account or workspace identifiers. */
-  private newAlias(): string {
-    return 'docs-' + randomBytes(16).toString('hex');
+  /** Generate a fresh private suffix while retaining the member's chosen prefix on rotation. */
+  private newAlias(prefix = 'docs'): string {
+    return prefix + '-' + randomBytes(16).toString('hex');
   }
 
   /** Leave existing review and discard available when the installation pauses receipt. */

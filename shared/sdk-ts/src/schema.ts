@@ -5967,7 +5967,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["DocumentInboxController_updateAddress"];
         trace?: never;
     };
     "/api/document-inbox/settings": {
@@ -21647,6 +21647,10 @@ export interface components {
             processingCount: number;
             latestDocumentId?: number;
             latestMessageId?: number;
+        };
+        UpdateInboxAddressDto: {
+            /** @example invoices */
+            prefix: string;
         };
         InboxSettingsDto: {
             /** @enum {string} */
@@ -41111,6 +41115,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentInboxController_updateAddress: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInboxAddressDto"];
+            };
+        };
         responses: {
             204: {
                 headers: {

@@ -64,13 +64,13 @@ function MessageHeading({ message }: { message: ReceivedMessageDto }) {
 
 /** Select the next pending file by default while keeping a user's explicit focus stable across refreshes. */
 function activeFile(messages: ReceivedMessageDto[], focused?: number) {
-  let first: { file: ReceivedFileDto; message: ReceivedMessageDto } | undefined;
-  let pending: typeof first;
+  let first: ReceivedFileDto | undefined;
+  let pending: ReceivedFileDto | undefined;
   for (const message of messages) {
     for (const file of message.files) {
-      if (file.id === focused) return { message, file };
-      if (!first) first = { message, file };
-      if (!pending && file.status === 'pending') pending = { message, file };
+      if (file.id === focused) return file;
+      if (!first) first = file;
+      if (!pending && file.status === 'pending') pending = file;
     }
   }
   return pending ?? first;
@@ -212,7 +212,7 @@ export function ReceivedMessages({ inbox, workspace, onFiled }: ReviewProps) {
       <div className={styles.body}>
         <div className={styles.list}>
           <div className={styles.filters}>
-            <ButtonGroup minimal>
+            <ButtonGroup minimal size="small">
               <Button
                 active={view === 'all'}
                 disabled={change.isPending}
@@ -241,7 +241,7 @@ export function ReceivedMessages({ inbox, workspace, onFiled }: ReviewProps) {
               </div>
             ) : !messages.length ? (
               <div className={styles.center}>
-                <InboxIcon size={30} />
+                <InboxIcon className={styles.mutedIcon} size={30} />
                 <strong>
                   {intl.get(
                     view === 'pending' ? 'inbox.none_pending' : 'inbox.empty',
@@ -254,7 +254,7 @@ export function ReceivedMessages({ inbox, workspace, onFiled }: ReviewProps) {
                     text={intl.get('inbox.recent')}
                   />
                 ) : (
-                  <span>{intl.get('inbox.empty_help')}</span>
+                  <p>{intl.get('inbox.empty_help')}</p>
                 )}
               </div>
             ) : (
@@ -272,7 +272,7 @@ export function ReceivedMessages({ inbox, workspace, onFiled }: ReviewProps) {
                         <ReceivedFileRow
                           key={file.id}
                           file={file}
-                          active={current?.file.id === file.id}
+                          active={current?.id === file.id}
                           checked={checked.includes(file.id)}
                           disabled={
                             change.isPending ||
@@ -320,36 +320,31 @@ export function ReceivedMessages({ inbox, workspace, onFiled }: ReviewProps) {
         </div>
         {current && !isError ? (
           <ReceivedFilePreview
-            key={current.file.id + '-' + current.file.status}
-            {...current}
+            key={current.id + '-' + current.status}
+            file={current}
           />
         ) : (
           <div className={styles.placeholder}>
-            <div className={styles.illustration}>
-              <InboxIcon size={34} />
-            </div>
-            <h3>{intl.get('inbox.preview')}</h3>
+            <strong>{intl.get('inbox.preview')}</strong>
             <p>{intl.get('inbox.limits')}</p>
           </div>
         )}
       </div>
       <div className={styles.footer}>
-        <div className={styles.notice}>
-          <strong role="status">
-            {selection.length
-              ? intl.get('documents.selected', { count: selection.length })
-              : intl.get('inbox.private')}
-          </strong>
-          <small>
-            {intl.get(
-              selection.length && !canSubmit
-                ? 'inbox.failed_selection'
-                : 'inbox.share',
-              { workspace },
-            )}
-          </small>
-        </div>
+        <small>
+          {intl.get(
+            selection.length && !canSubmit
+              ? 'inbox.failed_selection'
+              : 'inbox.share',
+            { workspace },
+          )}
+        </small>
         <div className={styles.inline}>
+          {selection.length > 0 && (
+            <strong role="status">
+              {intl.get('documents.selected', { count: selection.length })}
+            </strong>
+          )}
           <Button
             minimal
             intent={Intent.DANGER}

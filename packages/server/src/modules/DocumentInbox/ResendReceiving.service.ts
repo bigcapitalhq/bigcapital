@@ -1,3 +1,4 @@
+import { parseInboxAlias } from '@bigcapital/utils';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Webhook } from 'standardwebhooks';
 import { z } from 'zod';
@@ -153,7 +154,7 @@ export class ResendReceiving {
     const address = data.to[0].trim().toLowerCase();
     const [alias, domain] = address.split('@');
     if (
-      !/^docs-[a-f0-9]{32}$/.test(alias) ||
+      !parseInboxAlias(alias) ||
       domain !== this.config.domain ||
       address !== alias + '@' + domain
     )

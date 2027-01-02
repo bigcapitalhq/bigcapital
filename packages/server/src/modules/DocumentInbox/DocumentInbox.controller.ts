@@ -28,6 +28,7 @@ import {
   InboxSettingsDto,
   ReceivedMessagesDto,
   ReceivedMessagesQueryDto,
+  UpdateInboxAddressDto,
   VerifyInboxDto,
 } from './DocumentInbox.dto';
 import { InboxAccess } from './InboxAccess.service';
@@ -59,6 +60,14 @@ export class DocumentInboxController {
   @ApiNoContentResponse()
   create() {
     return this.settings.create();
+  }
+
+  /** Rename only the signed-in member's address prefix, preserving the private suffix. */
+  @Patch('address')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  updateAddress(@Body() body: UpdateInboxAddressDto) {
+    return this.settings.updatePrefix(body.prefix);
   }
 
   /** Disable, enable or rotate the address or turn off automatic filing. */

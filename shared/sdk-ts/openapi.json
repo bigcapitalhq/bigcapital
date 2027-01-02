@@ -28516,6 +28516,48 @@
         "tags": [
           "Document inbox"
         ]
+      },
+      "patch": {
+        "operationId": "DocumentInboxController_updateAddress",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInboxAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Document inbox"
+        ]
       }
     },
     "/api/document-inbox/settings": {
@@ -60449,6 +60491,20 @@
           "automatic",
           "pendingCount",
           "processingCount"
+        ]
+      },
+      "UpdateInboxAddressDto": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "example": "invoices",
+            "minLength": 1,
+            "maxLength": 31
+          }
+        },
+        "required": [
+          "prefix"
         ]
       },
       "InboxSettingsDto": {

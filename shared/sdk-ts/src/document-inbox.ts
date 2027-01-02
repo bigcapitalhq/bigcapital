@@ -44,6 +44,16 @@ export async function createInboxAddress(fetcher: ApiFetcher): Promise<void> {
   await fetcher.path(DOCUMENT_INBOX_ROUTES.ADDRESS).method("post").create()({});
 }
 
+/** Rename the address prefix while leaving the random suffix and receiving domain on the server. */
+export async function updateInboxAddress(
+  fetcher: ApiFetcher,
+  prefix: string,
+): Promise<void> {
+  await fetcher.path(DOCUMENT_INBOX_ROUTES.ADDRESS).method("patch").create()({
+    prefix,
+  });
+}
+
 /** Update a personal inbox without providing an arbitrary mailbox or owner. */
 export async function updateInboxSettings(
   fetcher: ApiFetcher,

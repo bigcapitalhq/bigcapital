@@ -8,9 +8,10 @@ It does not need access to a user's existing mailbox.
 ## Use the inbox
 
 1. Open **Documents → Received documents → Create my address**. Check the
-   workspace name, then choose **Copy address**. Creating and using an inbox
-   requires an active, verified user with both View and Create permissions for
-   Attachments. Personal inboxes use a signed-in session. API keys cannot open them.
+   workspace name, then click the copy icon to the right of the address.
+   Creating and using an inbox requires an active, verified user with both
+   View and Create permissions for Attachments. Personal inboxes use a
+   signed-in session. API keys cannot open them.
 2. Send a new email or forward an existing one. Put the copied address alone
    in **To**. Anyone who knows this address can send files for review. Do not
    share it publicly. Automatic forwarding that preserves the original **To**,
@@ -23,9 +24,16 @@ It does not need access to a user's existing mailbox.
    shows the outcome of each attachment. Open a filed item there to read the
    shared copy. Use **Retry** if a download or scan could not finish.
 
+To rename your address, click the underlined prefix (initially `docs`). Type
+a name such as `invoices`, then press **Enter** or click elsewhere to save.
+Press **Escape** to cancel. The random suffix and receiving domain stay the
+same. Use the copy icon to update your forwarding rules with the full address.
+Mail sent to the old address will no longer arrive.
+
 **Inbox settings** lets you disable the address or generate a replacement.
-Disabling stops new intake. Replacing an address immediately retires the old
-one. Both leave existing files available until their usual expiry.
+Disabling stops new intake. Generating a replacement keeps your prefix and
+changes the random suffix. Previously received files remain available until
+their usual expiry.
 
 ## Configure an installation
 
@@ -36,8 +44,8 @@ keys in the webapp environment.
 ### Prepare storage and workers
 
 Configure Bigcapital's private S3-compatible bucket, MariaDB, Redis and platform
-SMTP relay. Apply both migrations before enabling intake. From the repository
-root with Node.js 22, run
+SMTP relay. Apply the system and tenant migrations before enabling intake.
+From the repository root with Node.js 22, run
 
 ```sh
 nvm use
@@ -48,8 +56,9 @@ pnpm --filter @bigcapital/server exec node dist/cli.js tenants:migrate:latest
 ```
 
 The compiled CLI loads the tenant migrations from the server build. Check that
-the system migration created `document_inboxes` and that each upgraded tenant
-has `document_inbox_messages` and `document_inbox_files`.
+the system database has a `document_inboxes` table with a 64-character `alias`
+column for custom prefixes. Each upgraded tenant should have
+`document_inbox_messages` and `document_inbox_files`.
 
 Run a private [ClamAV daemon](https://docs.clamav.net/manual/Installing/Docker.html)
 with current signatures. Allow at least 25 MiB for the
@@ -123,14 +132,14 @@ Enabling this option does not file earlier receipts.
 
 ## Limits, retention and recovery
 
-| Limit | Behavior |
-| --- | --- |
-| Attachment types | Readable PDF, PNG and JPEG with matching extension and media type. Inline images and the email body are ignored. |
-| Per email | Up to 10 non-inline attachments and 25 MiB of decoded files, subject to provider limits. Blocked items show a reason. |
-| Hourly intake | 60 messages per inbox and 600 per workspace. Excess messages are acknowledged and ignored. |
-| Private storage | 250 MiB per inbox and 2 GiB per workspace. Discard or file existing items, then resend any blocked files. |
-| Review | Up to 50 files per action. Each file succeeds independently. |
-| Retention | Pending files and receipt history expire 30 days after receipt. Filed documents follow the regular Documents lifecycle. |
+| Limit            | Behavior                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Attachment types | Readable PDF, PNG and JPEG with matching extension and media type. Inline images and the email body are ignored.        |
+| Per email        | Up to 10 non-inline attachments and 25 MiB of decoded files, subject to provider limits. Blocked items show a reason.   |
+| Hourly intake    | 60 messages per inbox and 600 per workspace. Excess messages are acknowledged and ignored.                              |
+| Private storage  | 250 MiB per inbox and 2 GiB per workspace. Discard or file existing items, then resend any blocked files.               |
+| Review           | Up to 50 files per action. Each file succeeds independently.                                                            |
+| Retention        | Pending files and receipt history expire 30 days after receipt. Filed documents follow the regular Documents lifecycle. |
 
 The `document-inbox` BullMQ queue carries internal IDs only. It retrieves
 [fresh attachment links](https://resend.com/docs/dashboard/receiving/attachments)

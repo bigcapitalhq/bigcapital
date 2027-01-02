@@ -1,23 +1,17 @@
 import {
   Button,
   Checkbox,
-  Classes,
   Intent,
   Spinner,
   Tag,
   Text,
 } from '@blueprintjs/core';
-import {
-  ArrowDownToTrayIcon,
-  FileIcon,
-  ImageIcon,
-} from '@blueprintjs/icons/next';
+import { ArrowDownToTrayIcon, FileIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { FilePreview } from '../DocumentPreview';
 import documentStyles from '../Documents.module.scss';
 import styles from './DocumentInbox.module.scss';
-import type { ReceivedFileDto, ReceivedMessageDto } from '@bigcapital/sdk-ts';
-import { useDateInputFormatter } from '@/hooks';
+import type { ReceivedFileDto } from '@bigcapital/sdk-ts';
 import {
   useInboxChange,
   useReceivedPreview,
@@ -83,7 +77,6 @@ export function ReceivedFileRow({
         className={styles.file}
         onClick={focusFile}
       >
-        {file.mimeType.startsWith('image/') ? <ImageIcon /> : <FileIcon />}
         <span className={styles.name}>
           <Text ellipsize dir="auto" title={file.fileName}>
             {file.fileName}
@@ -147,15 +140,8 @@ function RetryFile({ id }: { id: number }) {
 }
 
 /** Show the authenticated bytes or the reason a file is still unavailable. */
-export function ReceivedFilePreview({
-  file,
-  message,
-}: {
-  file: ReceivedFileDto;
-  message: ReceivedMessageDto;
-}) {
+export function ReceivedFilePreview({ file }: { file: ReceivedFileDto }) {
   const { data, isError, refetch } = useReceivedPreview(file);
-  const { formatDate } = useDateInputFormatter();
   const readable = file.status === 'pending' || Boolean(file.documentKey);
 
   /** Repeat only this preview download. */
@@ -172,21 +158,10 @@ export function ReceivedFilePreview({
     <section className={styles.viewer}>
       <div className={styles.fileInfo}>
         <div className={styles.name}>
-          <Text
-            ellipsize
-            dir="auto"
-            title={file.fileName}
-            className={Classes.TEXT_LARGE}
-          >
+          <Text ellipsize dir="auto" title={file.fileName}>
             {file.fileName}
           </Text>
-          <small>
-            {file.status === 'pending'
-              ? intl.get('inbox.expires', {
-                  date: formatDate(message.expiresAt),
-                })
-              : statusText(file)}
-          </small>
+          {file.status !== 'pending' && <small>{statusText(file)}</small>}
         </div>
         {data && (
           <Button

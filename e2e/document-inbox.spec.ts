@@ -43,6 +43,7 @@ async function inboxFixture(page: Page, created: boolean) {
   let sent = false;
   const submissions: number[][] = [];
   const discards: number[][] = [];
+  const renames: string[] = [];
   const documents: {
     id: number;
     key: string;
@@ -112,7 +113,12 @@ async function inboxFixture(page: Page, created: boolean) {
       }
       if (endpoint.endsWith("/preview"))
         return route.fulfill({ contentType: "image/png", body: image });
-      if (endpoint === "/address") {
+      if (endpoint === "/address" && request.method() === "PATCH") {
+        const { prefix } = request.postDataJSON();
+        renames.push(prefix);
+        if (prefix === "unavailable") return route.fulfill({ status: 409 });
+        currentAddress = address.replace(/^docs-/, prefix + "-");
+      } else if (endpoint === "/address") {
         currentAddress = address;
         enabled = true;
       } else if (endpoint === "/settings") {
@@ -173,6 +179,7 @@ async function inboxFixture(page: Page, created: boolean) {
   return {
     dialog: page.getByRole("dialog").first(),
     button,
+    renames,
     submissions,
     discards,
   };
@@ -184,8 +191,7 @@ test("creates a personal address, verifies automatic filing and rotates or disab
 }) => {
   const { dialog } = await inboxFixture(page, false);
   await dialog.getByRole("button", { name: "Create my address" }).click();
-  const field = dialog.getByRole("textbox", { name: "Your inbox address" });
-  await expect(field).toHaveValue(address);
+  await expect(dialog).toContainText(address);
   await expect(dialog).toContainText("No emails yet");
   await dialog.getByRole("button", { name: "Inbox settings" }).click();
   await dialog.getByRole("button", { name: "Send verification code" }).click();
@@ -220,6 +226,86 @@ test("creates a personal address, verifies automatic filing and rotates or disab
   await expect(dialog).toContainText("This address is disabled");
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
+});
+
+/** Keep the random part read-only and copy the saved address after an inline edit. */
+test("edits just the prefix, cancels with Escape and restores failed changes", async ({
+  page,
+}) => {
+  const { dialog, button, renames } = await inboxFixture(page, true);
+  await page.evaluate(
+    /** Keep clipboard assertions inside the test browser. */
+    () => {
+      let copied = "";
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          /** Record the full address passed by the copy action. */
+          async writeText(value: string) {
+            copied = value;
+          },
+          /** Read the test clipboard without any operating system permissions. */
+          async readText() {
+            return copied;
+          },
+        },
+      });
+    },
+  );
+  const editor = dialog.getByRole("textbox", { name: "Inbox address prefix" });
+  const addressGroup = dialog.getByRole("group", {
+    name: "Your inbox address",
+  });
+  const original = dialog.getByText("docs", { exact: true });
+  await expect(original).toBeVisible();
+  expect(
+    await original.evaluate(
+      /** Verify the inline name is fully visible beside the uneditable suffix. */
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  await original.click();
+  await expect(editor).toHaveValue("docs");
+  await editor.fill("temporary");
+  await editor.press("Escape");
+  await expect(addressGroup).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await button.click();
+  await expect(original).toBeVisible();
+  await original.click();
+  await editor.fill("wrong@example.com");
+  await editor.press("Enter");
+  await expect(page.getByText(/Use 1–31 letters/)).toBeVisible();
+  await expect(dialog).toContainText(address);
+  expect(renames).toEqual([]);
+
+  await original.click();
+  await editor.fill("NY-Invoices");
+  await editor.press("Enter");
+  const renamed = address.replace(/^docs-/, "ny-invoices-");
+  await expect(dialog).toContainText(renamed);
+  const copy = dialog.getByRole("button", { name: "Copy address" });
+  await expect(copy).toHaveText("");
+  await expect(copy.locator("svg")).toBeVisible();
+  await copy.click();
+  expect(
+    await page.evaluate(
+      /** Inspect the value written by the actual clipboard action. */
+      () => navigator.clipboard.readText(),
+    ),
+  ).toBe(renamed);
+  expect(renames).toEqual(["ny-invoices"]);
+  await page.keyboard.press("Escape");
+  await button.click();
+  await expect(dialog).toContainText(renamed);
+  await dialog.getByText("ny-invoices", { exact: true }).click();
+  await editor.fill("unavailable");
+  await editor.blur();
+  await expect(
+    page.getByText("Could not complete this action. Please try again."),
+  ).toBeVisible();
+  await expect(dialog).toContainText(renamed);
+  expect(renames).toEqual(["ny-invoices", "unavailable"]);
 });
 
 /** Verify preview, batch results, confirmed discard and refresh of the shared library. */

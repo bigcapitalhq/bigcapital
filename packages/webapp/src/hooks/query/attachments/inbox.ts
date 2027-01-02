@@ -7,6 +7,7 @@ import {
   fetchReceivedMessages,
   requestInboxVerification,
   retryReceivedFile,
+  updateInboxAddress,
   updateInboxSettings,
   verifyDocumentInbox,
   type InboxSettingsAction,
@@ -24,6 +25,7 @@ import { attachmentsKeys } from './query-keys';
 
 type InboxChange =
   | { action: 'create' | 'verification' | InboxSettingsAction }
+  | { action: 'rename'; prefix: string }
   | { action: 'verify'; code: string }
   | { action: 'retry'; id: number }
   | { action: 'submit' | 'discard'; fileIds: number[] };
@@ -142,6 +144,8 @@ export function useInboxChange() {
       switch (change.action) {
         case 'create':
           return createInboxAddress(fetcher);
+        case 'rename':
+          return updateInboxAddress(fetcher, change.prefix);
         case 'verification':
           return requestInboxVerification(fetcher);
         case 'verify':

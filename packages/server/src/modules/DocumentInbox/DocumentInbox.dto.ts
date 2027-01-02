@@ -1,3 +1,4 @@
+import { inboxPrefixPattern } from '@bigcapital/utils';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -10,6 +11,7 @@ import {
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { ToNumber } from '@/common/decorators/Validators';
@@ -32,6 +34,17 @@ export class DocumentInboxDto {
   @ApiProperty() processingCount: number;
   @ApiPropertyOptional() latestDocumentId?: number;
   @ApiPropertyOptional() latestMessageId?: number;
+}
+
+export class UpdateInboxAddressDto {
+  static readonly redactValidationValues = true;
+  static readonly forbidNonWhitelisted = true;
+
+  @ApiProperty({ example: 'invoices', minLength: 1, maxLength: 31 })
+  @IsString()
+  @MaxLength(31)
+  @Matches(inboxPrefixPattern)
+  prefix: string;
 }
 
 const actions = ['rotate', 'disable', 'enable', 'manual'] as const;
