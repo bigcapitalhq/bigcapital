@@ -6,6 +6,7 @@ import {
   IsBoolean,
   ValidateNested,
   IsArray,
+  Matches,
   Max,
   Min,
 } from 'class-validator';
@@ -17,6 +18,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class APAgingSummaryQueryDto extends FinancialSheetBranchesQueryDto {
   @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsOptional()
   @ApiPropertyOptional({
     description: 'The date as of which the AP aging summary is calculated',
