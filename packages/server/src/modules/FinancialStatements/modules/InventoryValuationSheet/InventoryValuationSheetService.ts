@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
 import {
@@ -15,7 +16,7 @@ export class InventoryValuationSheetService {
   constructor(
     private readonly inventoryValuationMeta: InventoryValuationMetaInjectable,
     private readonly eventPublisher: EventEmitter2,
-    private readonly inventoryValuationSheetRepository: InventoryValuationSheetRepository,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   /**
@@ -29,15 +30,18 @@ export class InventoryValuationSheetService {
       ...getInventoryValuationDefaultQuery(),
       ...query,
     };
-    this.inventoryValuationSheetRepository.setFilter(filter);
-    await this.inventoryValuationSheetRepository.asyncInit();
+    const repository = await this.moduleRef.resolve(
+      InventoryValuationSheetRepository,
+    );
+    repository.setFilter(filter);
+    await repository.asyncInit();
 
     // Retrieves the inventorty valuation meta first to get date format.
     const meta = await this.inventoryValuationMeta.meta(filter);
 
     const inventoryValuationInstance = new InventoryValuationSheet(
       filter,
-      this.inventoryValuationSheetRepository,
+      repository,
       { baseCurrency: meta.baseCurrency, dateFormat: meta.dateFormat },
     );
     // Retrieve the inventory valuation report data.
