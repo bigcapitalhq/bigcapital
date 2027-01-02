@@ -58,7 +58,10 @@ export class DeletePaymentReceivedService {
         .forUpdate()
         .throwIfNotFound();
 
-      await this.validators.validatePaymentNotReconciled(paymentReceiveId, trx);
+      await this.validators.validatePaymentNotReconciled(
+        oldPaymentReceive,
+        trx,
+      );
 
       // Triggers `onPaymentReceiveDeleting` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onDeleting, {

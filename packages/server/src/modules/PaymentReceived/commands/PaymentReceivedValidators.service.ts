@@ -40,14 +40,26 @@ export class PaymentReceivedValidators {
   ) {}
 
   /**
-   * Rejects changes that would replace a reconciled customer payment.
+   * Locks shared invoices before GL rows and rejects changes to reconciled payments.
    */
-  public validatePaymentNotReconciled(
-    paymentReceiveId: number,
+  public async validatePaymentNotReconciled(
+    payment: PaymentReceived,
     trx: Knex.Transaction,
+    newEntries: IPaymentReceivedEntryDTO[] = [],
   ): Promise<void> {
+    const affected = [...payment.entries, ...newEntries];
+    await this.saleInvoiceModel()
+      .query(trx)
+      .select('id')
+      .whereIn(
+        'id',
+        affected.map((entry) => entry.invoiceId),
+      )
+      .orderBy('id')
+      .forUpdate();
+
     return this.ledgerStorage.validateReferenceNotReconciled(
-      paymentReceiveId,
+      payment.id,
       'PaymentReceive',
       trx,
     );
