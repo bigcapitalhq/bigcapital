@@ -27,6 +27,7 @@ export interface AccountSeed {
 export interface ContactSeedInput {
   displayName: string;
   currencyCode?: string;
+  email?: string;
 }
 
 export interface ItemSeedInput {
@@ -291,6 +292,7 @@ export async function createCustomerViaApi(
     body: JSON.stringify({
       customerType: 'business',
       displayName: input.displayName,
+      email: input.email,
       currencyCode: input.currencyCode ?? 'AED',
     }),
   });

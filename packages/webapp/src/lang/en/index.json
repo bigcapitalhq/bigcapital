@@ -1507,6 +1507,8 @@
   "make_journal.errors.should_add_accounts_in_same_currency_or_base_currency": "You can only add accounts that have the same selected currency or base currency.",
   "delivered": "Delivered",
   "save_and_deliver": "Save & Deliver",
+  "invoice.mail.queued": "Invoice email queued for delivery.",
+  "invoice.mail.queue_failed": "Couldn’t queue the invoice email. Please try again.",
   "deliver_and_new": "Deliver and new",
   "deliver_continue_editing": "Deliver (continue editing)",
   "due_in": "Due in {due} day.",

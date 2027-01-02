@@ -1,9 +1,10 @@
 import { Intent } from '@blueprintjs/core';
 import { css } from '@emotion/css';
-import { Form, Formik, FormikHelpers } from 'formik';
-import { InvoiceSendMailFormValues } from './_types';
+import { Form, Formik } from 'formik';
+import intl from 'react-intl-universal';
 import { useInvoiceSendMailBoot } from './InvoiceSendMailContentBoot';
 import { InvoiceSendMailFormSchema } from './InvoiceSendMailForm.schema';
+import type { InvoiceSendMailFormValues } from './_types';
 import { AppToaster } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useSendSaleInvoiceMail } from '@/hooks/query';
@@ -17,13 +18,14 @@ const initialValues: InvoiceSendMailFormValues = {
   to: [],
   cc: [],
   bcc: [],
-  attachPdf: true,
+  attachInvoice: true,
 };
 
 interface InvoiceSendMailFormProps {
   children: React.ReactNode;
 }
 
+/** Prefills the invoice email and keeps the draft editable if submission fails. */
 export function InvoiceSendMailForm({ children }: InvoiceSendMailFormProps) {
   const { mutateAsync: sendInvoiceMail } = useSendSaleInvoiceMail();
   const { invoiceId, invoiceMailState } = useInvoiceSendMailBoot();
@@ -35,27 +37,22 @@ export function InvoiceSendMailForm({ children }: InvoiceSendMailFormProps) {
     ...initialValues,
     ...transformToForm(invoiceMailState, initialValues),
   };
-  const handleSubmit = (
-    values: InvoiceSendMailFormValues,
-    { setSubmitting }: FormikHelpers<InvoiceSendMailFormValues>,
-  ) => {
-    setSubmitting(true);
-    sendInvoiceMail({ id: invoiceId, values: { ...values } })
-      .then(() => {
-        AppToaster.show({
-          message: 'The invoice mail has been sent to the customer.',
-          intent: Intent.SUCCESS,
-        });
-        setSubmitting(false);
-        closeDrawer(name);
-      })
-      .catch((error) => {
-        setSubmitting(false);
-        AppToaster.show({
-          message: 'Something went wrong!',
-          intent: Intent.SUCCESS,
-        });
+  /** Closes the drawer when the server accepts the email for delivery. */
+  const handleSubmit = async (values: InvoiceSendMailFormValues) => {
+    try {
+      await sendInvoiceMail({ id: invoiceId, values });
+    } catch {
+      AppToaster.show({
+        message: intl.get('invoice.mail.queue_failed'),
+        intent: Intent.DANGER,
       });
+      return;
+    }
+    AppToaster.show({
+      message: intl.get('invoice.mail.queued'),
+      intent: Intent.SUCCESS,
+    });
+    closeDrawer(name);
   };
 
   return (

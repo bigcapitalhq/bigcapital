@@ -1202,6 +1202,8 @@
   "make_journal.errors.should_add_accounts_in_same_currency_or_base_currency": "Du kan bara lägga till konton som har samma valda valuta eller basvaluta.",
   "delivered": "Levererad",
   "save_and_deliver": "Spara och leverera",
+  "invoice.mail.queued": "Fakturamejlet har lagts i kön för att skickas.",
+  "invoice.mail.queue_failed": "Det gick inte att lägga fakturamejlet i kön. Försök igen.",
   "deliver_and_new": "Leverera och ny",
   "deliver_continue_editing": "Leverera (fortsätt redigera)",
   "due_in": "Förfaller om {due} dagar.",

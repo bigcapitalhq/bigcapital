@@ -397,6 +397,12 @@ export class SaleInvoiceResponseDto {
   remainingDays: number;
 }
 
+/** Identifies a newly saved invoice without requiring the expanded invoice details. */
+export class CreatedSaleInvoiceDto extends PickType(SaleInvoiceResponseDto, [
+  'id',
+  'invoiceNo',
+] as const) {}
+
 /** Describes a receivable invoice before the detail view adds relations and formatted amounts. */
 export class ReceivableSaleInvoiceDto extends PickType(SaleInvoiceResponseDto, [
   'id',

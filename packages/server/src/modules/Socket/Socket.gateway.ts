@@ -13,6 +13,7 @@ import { events } from '@/common/events/events';
 import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAuthorization.service';
 import type { IBankTransactionRecognizedEventPayload } from '../BankingTranasctionsRegonize/_types';
 import type { Notification } from '../Notifications/models/Notification.model';
+import type { ISaleInvoiceEventDeliveredPayload } from '../SaleInvoices/SaleInvoice.types';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
 import type {
@@ -143,6 +144,23 @@ export class SocketGateway
    */
   emitNewTransactionsData(tenantId: number) {
     this.server.to(tenantRoom(tenantId)).emit('NEW_TRANSACTIONS_DATA');
+  }
+
+  /** Refreshes the workspace only after the invoice and customer balance have committed. */
+  @OnEvent(events.saleInvoice.onDelivered)
+  async onSaleInvoiceDelivered({
+    trx,
+  }: ISaleInvoiceEventDeliveredPayload): Promise<void> {
+    const tenant = await this.tenancyContext.getTenant();
+    if (!tenant) return;
+
+    runAfterTransaction(
+      trx,
+      /** Keep invoice and customer data out of the workspace notification. */
+      () => {
+        this.server.to(tenantRoom(tenant.id)).emit('SALE_INVOICE_DELIVERED');
+      },
+    );
   }
 
   /**

@@ -51,6 +51,15 @@ describe('Sale invoice view events', () => {
   const convertHtmlContent = jest.fn().mockResolvedValue(content);
   const emitAsync = jest.fn();
   const send = jest.fn();
+  const mailOptions = {
+    from: [],
+    to: [],
+    subject: '',
+    message: '',
+    toOptions: [],
+    fromOptions: [],
+    attachInvoice: true,
+  };
 
   /** Exercise the real request and rendering services with in-memory data. */
   beforeAll(async () => {
@@ -171,15 +180,7 @@ describe('Sale invoice view events', () => {
   it('keeps internal invoice lookups and mail attachments out of view counts', async () => {
     await moduleRef.get(GetSaleInvoice).getSaleInvoice(invoice.id);
     const mail = moduleRef.get(SendSaleInvoiceMail);
-    jest.spyOn(mail, 'getFormattedMailOptions').mockResolvedValue({
-      from: [],
-      to: [],
-      subject: '',
-      message: '',
-      toOptions: [],
-      fromOptions: [],
-      attachInvoice: true,
-    });
+    jest.spyOn(mail, 'getFormattedMailOptions').mockResolvedValue(mailOptions);
     await mail.sendMail(invoice.id, { attachInvoice: true });
     expect(send).toHaveBeenCalledWith(expect.anything(), [
       { content, filename: 'Invoice-42.pdf' },
@@ -187,6 +188,21 @@ describe('Sale invoice view events', () => {
     expect(emitAsync.mock.calls).toEqual([
       [events.saleInvoice.onMailSend, expect.anything()],
       [events.saleInvoice.onMailSent, expect.anything()],
+    ]);
+  });
+
+  /** A rejected email must never trigger the event that posts a draft invoice. */
+  it('omits the mail sent event when delivery fails', async () => {
+    const mail = moduleRef.get(SendSaleInvoiceMail);
+    jest.spyOn(mail, 'getFormattedMailOptions').mockResolvedValue(mailOptions);
+    jest.spyOn(console, 'error').mockReturnValue(undefined);
+    send.mockRejectedValueOnce(new Error('Delivery rejected'));
+
+    await expect(mail.sendMail(invoice.id, {})).rejects.toThrow(
+      'Delivery rejected',
+    );
+    expect(emitAsync.mock.calls).toEqual([
+      [events.saleInvoice.onMailSend, expect.anything()],
     ]);
   });
 

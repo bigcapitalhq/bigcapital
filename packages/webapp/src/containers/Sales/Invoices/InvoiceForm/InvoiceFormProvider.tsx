@@ -4,8 +4,6 @@ import { useLocation } from 'react-router-dom';
 import { transformToEditForm, ITEMS_FILTER_ROLES_QUERY } from './utils';
 import type {
   SaleInvoice,
-  CreateSaleInvoiceBody,
-  EditSaleInvoiceBody,
   SaleInvoiceStateResponse,
   Item,
   Customer,
@@ -37,6 +35,7 @@ import { useFeatureCan } from '@/hooks/state';
 type InvoiceFormSubmitPayload = {
   redirect?: boolean;
   deliver?: boolean;
+  openMailDrawer?: boolean;
   resetForm?: boolean;
 };
 
@@ -71,8 +70,8 @@ type InvoiceFormContextValue = {
   isBootLoading: boolean;
   isNewMode: boolean;
 
-  createInvoiceMutate: (values: CreateSaleInvoiceBody) => Promise<void>;
-  editInvoiceMutate: (args: [number, EditSaleInvoiceBody]) => Promise<void>;
+  createInvoiceMutate: ReturnType<typeof useCreateInvoice>['mutateAsync'];
+  editInvoiceMutate: ReturnType<typeof useEditInvoice>['mutateAsync'];
   setSubmitPayload: React.Dispatch<
     React.SetStateAction<InvoiceFormSubmitPayload | undefined>
   >;
@@ -219,12 +218,8 @@ function InvoiceFormProvider({
     isTaxRatesLoading,
     isBrandingTemplatesLoading,
 
-    createInvoiceMutate: createInvoiceMutate as (
-      values: CreateSaleInvoiceBody,
-    ) => Promise<void>,
-    editInvoiceMutate: editInvoiceMutate as (
-      args: [number, EditSaleInvoiceBody],
-    ) => Promise<void>,
+    createInvoiceMutate,
+    editInvoiceMutate,
     setSubmitPayload,
     isNewMode,
 

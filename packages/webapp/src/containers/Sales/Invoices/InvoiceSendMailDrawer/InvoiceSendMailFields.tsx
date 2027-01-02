@@ -29,14 +29,14 @@ export function InvoiceSendMailFields() {
           ccMultiSelectProps={{ items }}
           bccMultiSelectProps={{ items }}
         />
-        <FFormGroup label={'Submit'} name={'subject'}>
+        <FFormGroup label={'Subject'} name={'subject'}>
           <FInputGroup name={'subject'} large fastField />
         </FFormGroup>
 
         <SendMailViewMessageField argsOptions={argsOptions} />
 
         <Group>
-          <FCheckbox name={'attachPdf'} label={'Attach PDF'} />
+          <FCheckbox name={'attachInvoice'} label={'Attach PDF'} />
         </Group>
       </Stack>
 
@@ -45,12 +45,14 @@ export function InvoiceSendMailFields() {
   );
 }
 
+/** Offers dismissal or submission of the current email. */
 function InvoiceSendMailFooter() {
   const { isSubmitting } = useFormikContext();
   const { name } = useDrawerContext();
   const { closeDrawer } = useDrawerActions();
   const isDarkMode = useIsDarkMode();
 
+  /** Dismisses the email without changing the invoice status. */
   const handleClose = () => {
     closeDrawer(name);
   };

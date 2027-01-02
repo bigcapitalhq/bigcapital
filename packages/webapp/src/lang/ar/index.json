@@ -1588,6 +1588,8 @@
   "receivable_accounts_should_assign_with_customers": "حسابات القبض مع العملاء.",
   "delivered": "تم التسليم",
   "save_and_deliver": "حفظ وتسليم",
+  "invoice.mail.queued": "تمت إضافة رسالة الفاتورة إلى قائمة انتظار الإرسال.",
+  "invoice.mail.queue_failed": "تعذرت إضافة رسالة الفاتورة إلى قائمة انتظار الإرسال. يرجى المحاولة مرة أخرى.",
   "deliver_and_new": "تسليم وجديد",
   "deliver_continue_editing": "تسليم (متابعة التعديل)",
   "due_in": "موعد التسليم {due} يوم.",
