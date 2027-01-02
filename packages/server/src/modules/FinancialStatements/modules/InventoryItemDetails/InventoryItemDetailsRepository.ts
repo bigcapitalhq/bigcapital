@@ -1,9 +1,10 @@
 import { ModelObject, raw } from 'objection';
-import { isEmpty } from 'lodash';
+import { get, isEmpty } from 'lodash';
 import * as moment from 'moment';
 import { IInventoryDetailsQuery } from './InventoryItemDetails.types';
 import { Item } from '@/modules/Items/models/Item';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
+import { TInventoryTransactionDirection } from '@/modules/InventoryCost/types/InventoryCost.types';
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { transformToMapKeyValue } from '@/utils/transform-to-map-key-value';
@@ -173,16 +174,6 @@ export class InventoryItemDetailsRepository {
       .select('*')
       .select(raw("IF(`DIRECTION` = 'IN', `QUANTITY`, 0) as 'QUANTITY_IN'"))
       .select(raw("IF(`DIRECTION` = 'OUT', `QUANTITY`, 0) as 'QUANTITY_OUT'"))
-      .select(
-        raw(
-          "IF(`DIRECTION` = 'IN', IF(`QUANTITY` IS NULL, `RATE`, `QUANTITY` * `RATE`), 0) as 'VALUE_IN'",
-        ),
-      )
-      .select(
-        raw(
-          "IF(`DIRECTION` = 'OUT', IF(`QUANTITY` IS NULL, `RATE`, `QUANTITY` * `RATE`), 0) as 'VALUE_OUT'",
-        ),
-      )
       .modify('filterDateRange', null, openingBalanceDate)
       .orderBy('date', 'ASC')
       .as('inventory_transactions');
@@ -193,21 +184,44 @@ export class InventoryItemDetailsRepository {
     if (!isEmpty(filter.branchesIds)) {
       openingTransactions.modify('filterByBranches', filter.branchesIds);
     }
+    /** Limits the costs to a direction and to the report's period and locations. */
+    const filterOpeningCosts =
+      (direction: TInventoryTransactionDirection) => (query) => {
+        query
+          .where('direction', direction)
+          .modify('filterDateRange', null, openingBalanceDate);
+
+        if (!isEmpty(filter.warehousesIds)) {
+          query.modify('filterByWarehouses', filter.warehousesIds);
+        }
+        if (!isEmpty(filter.branchesIds)) {
+          query.modify('filterByBranches', filter.branchesIds);
+        }
+      };
     const openingBalanceTransactions = await this.inventoryTransactionModel()
       .query()
       .from(openingTransactions)
       .select('itemId')
       .select(raw('SUM(`QUANTITY_IN` - `QUANTITY_OUT`) AS `QUANTITY`'))
-      .select(raw('SUM(`VALUE_IN` - `VALUE_OUT`) AS `VALUE`'))
       .groupBy('itemId')
       .sum('rate as rate')
       .sum('quantityIn as quantityIn')
       .sum('quantityOut as quantityOut')
-      .sum('valueIn as valueIn')
-      .sum('valueOut as valueOut')
-      .withGraphFetched('itemCostAggregated');
+      .withGraphFetched(
+        '[itemCostAggregated as costIn, itemCostAggregated as costOut]',
+      )
+      .modifyGraph('costIn', filterOpeningCosts('IN'))
+      .modifyGraph('costOut', filterOpeningCosts('OUT'));
 
-    return openingBalanceTransactions;
+    // Values the opening stock from the computed costs, since the rate of an
+    // outgoing transaction is its selling price.
+    return openingBalanceTransactions.map((transaction) =>
+      Object.assign(transaction, {
+        value:
+          get(transaction, 'costIn.cost', 0) -
+          get(transaction, 'costOut.cost', 0),
+      }),
+    );
   }
 
   /**
