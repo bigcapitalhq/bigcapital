@@ -48,6 +48,7 @@ function CustomersBalanceSummaryInner({
   return (
     <CustomersBalanceSummaryProvider filter={query}>
       <CustomersBalanceSummaryActionsBar
+        reportSettings={query}
         numberFormat={query?.numberFormat}
         onNumberFormatSubmit={handleNumberFormat}
       />

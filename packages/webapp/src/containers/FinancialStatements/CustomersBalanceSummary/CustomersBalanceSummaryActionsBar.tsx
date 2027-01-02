@@ -16,6 +16,7 @@ import {
 } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { CustomerBalanceSummaryExportMenu } from './components';
 import { useCustomersBalanceSummaryContext } from './CustomersBalanceSummaryProvider';
 import { withCustomersBalanceSummary } from './withCustomersBalanceSummary';
@@ -33,6 +34,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface CustomersBalanceSummaryActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -47,6 +49,7 @@ type CustomersBalanceSummaryActionsBarProps = {
   CustomersBalanceSummaryActionsBarOwnProps;
 
 function CustomersBalanceSummaryActionsBarInner({
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
   isFilterDrawerOpen,
@@ -135,6 +138,7 @@ function CustomersBalanceSummaryActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

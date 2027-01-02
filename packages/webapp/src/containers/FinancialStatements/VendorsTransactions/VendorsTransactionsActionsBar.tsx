@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { VendorTransactionsExportMenu } from './components';
 import { useVendorsTransactionsContext } from './VendorsTransactionsProvider';
 import { withVendorsTransaction } from './withVendorsTransaction';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface VendorsTransactionsActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -52,6 +54,7 @@ type VendorsTransactionsActionsBarProps = {
  */
 function VendorsTransactionsActionsBarInner({
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 
@@ -150,6 +153,7 @@ function VendorsTransactionsActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

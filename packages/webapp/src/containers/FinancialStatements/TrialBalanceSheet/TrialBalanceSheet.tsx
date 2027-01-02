@@ -61,6 +61,7 @@ function TrialBalanceSheetInner({
   return (
     <TrialBalanceSheetProvider query={query} setQuery={setLocationQuery}>
       <TrialBalanceActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

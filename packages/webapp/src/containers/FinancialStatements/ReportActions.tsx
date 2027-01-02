@@ -16,12 +16,14 @@ import {
 } from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
+import { CustomReportActions } from './CustomReports/CustomReportActions';
 import type { useReportExport } from '@/hooks/query/FinancialReports/use-report-export';
 import { FormattedMessage as T, PdfDocumentPreview } from '@/components';
 import { CLASSES } from '@/constants/classes';
 import { usePdfDocument } from '@/hooks/useRequestPdf';
 
 interface ReportActionsProps {
+  reportSettings?: object;
   isFilterOpen: boolean;
   onToggleFilter: () => void;
   onRecalculate: () => void;
@@ -30,6 +32,7 @@ interface ReportActionsProps {
 }
 
 export function ReportActions({
+  reportSettings,
   isFilterOpen,
   onToggleFilter,
   onRecalculate,
@@ -87,6 +90,7 @@ export function ReportActions({
           text={<T id="export" />}
         />
       </Popover>
+      {reportSettings && <CustomReportActions settings={reportSettings} />}
       {isPrinting && (
         <ReportPdfDialog
           fetchPdf={fetchPdf}

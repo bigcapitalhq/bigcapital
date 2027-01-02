@@ -61,6 +61,7 @@ function InventoryValuationInner({
   return (
     <InventoryValuationProvider query={query}>
       <InventoryValuationActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

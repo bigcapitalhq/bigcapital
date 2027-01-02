@@ -57,6 +57,7 @@ function PurchasesByItemsInner({
   return (
     <PurchasesByItemsProvider query={query}>
       <PurchasesByItemsActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

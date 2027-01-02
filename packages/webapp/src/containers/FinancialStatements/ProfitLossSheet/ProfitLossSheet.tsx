@@ -51,6 +51,7 @@ function ProfitLossSheetInner({
   return (
     <ProfitLossSheetProvider query={query} setQuery={setLocationQuery}>
       <ProfitLossActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { InventorySummarySheetExportMenu } from './components';
 import { useInventorySummaryContext } from './InventorySummaryProvider';
 import { withInventorySummary } from './withInventorySummary';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface InventorySummaryActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -58,6 +60,7 @@ function InventorySummaryActionsBarInner({
   openDialog,
 
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: InventorySummaryActionsBarProps) {
@@ -144,6 +147,7 @@ function InventorySummaryActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

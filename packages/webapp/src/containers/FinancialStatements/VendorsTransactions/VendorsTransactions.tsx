@@ -54,6 +54,7 @@ function VendorsTransactionsInner({
   return (
     <VendorsTransactionsProvider filter={filter}>
       <VendorsTransactionsActionsBar
+        reportSettings={filter}
         numberFormat={filter.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

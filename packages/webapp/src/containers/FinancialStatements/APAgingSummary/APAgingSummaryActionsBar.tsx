@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { useAPAgingSummaryContext } from './APAgingSummaryProvider';
 import { APAgingSummaryExportMenu } from './components';
 import { withAPAgingSummary } from './withAPAgingSummary';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface APAgingSummaryActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (numberFormat: Record<string, unknown>) => void;
 }
@@ -48,6 +50,7 @@ function APAgingSummaryActionsBarInner({
   isFilterDrawerOpen,
   toggleAPAgingSummaryFilterDrawer: toggleFilterDrawerDisplay,
   openDialog,
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: APAgingSummaryActionsBarProps) {
@@ -132,6 +135,7 @@ function APAgingSummaryActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

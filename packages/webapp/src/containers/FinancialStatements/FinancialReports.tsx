@@ -1,5 +1,8 @@
+import { Tab, Tabs } from '@blueprintjs/core';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
+import { CustomReportsList } from './CustomReports/CustomReportsList';
 import { useFilterFinancialReports } from './FilterFinancialReports';
 import { For, DashboardInsider } from '@/components';
 import { financialReportMenus } from '@/constants/financialReportsMenu';
@@ -53,7 +56,20 @@ export function FinancialReports() {
   return (
     <DashboardInsider name={'financial-reports'}>
       <div className="financial-reports">
-        <For render={FinancialReportsSection} of={financialReportMenu} />
+        <Tabs id="financial-report-tabs" renderActiveTabPanelOnly>
+          <Tab
+            id="standard"
+            title={intl.get('customReport.standard')}
+            panel={
+              <For render={FinancialReportsSection} of={financialReportMenu} />
+            }
+          />
+          <Tab
+            id="custom"
+            title={intl.get('customReport.custom')}
+            panel={<CustomReportsList sections={financialReportMenu} />}
+          />
+        </Tabs>
       </div>
     </DashboardInsider>
   );

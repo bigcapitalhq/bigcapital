@@ -54,6 +54,7 @@ function CustomersTransactionsInner({
   return (
     <CustomersTransactionsProvider filter={filter}>
       <CustomersTransactionsActionsBar
+        reportSettings={filter}
         numberFormat={filter.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

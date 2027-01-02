@@ -49,6 +49,7 @@ function APAgingSummaryInner({
   return (
     <APAgingSummaryProvider filter={query}>
       <APAgingSummaryActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

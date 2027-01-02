@@ -52,6 +52,7 @@ function InventoryItemDetailsInner({
   return (
     <InventoryItemDetailsProvider query={query}>
       <InventoryItemDetailsActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat as Record<string, unknown>}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

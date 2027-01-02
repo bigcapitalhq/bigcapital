@@ -52,6 +52,7 @@ function VendorsBalanceSummaryInner({
   return (
     <VendorsBalanceSummaryProvider filter={query}>
       <VendorsBalanceSummaryActionsBar
+        reportSettings={query}
         numberFormat={query?.numberFormat as Record<string, unknown>}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

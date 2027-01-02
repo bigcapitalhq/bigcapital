@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { PurchasesByItemsExportMenu } from './components';
 import { usePurchaseByItemsContext } from './PurchasesByItemsProvider';
 import { withPurchasesByItems } from './withPurchasesByItems';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface PurchasesByItemsActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -58,6 +60,7 @@ function PurchasesByItemsActionsBarInner({
   openDialog,
 
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: PurchasesByItemsActionsBarProps) {
@@ -144,6 +147,7 @@ function PurchasesByItemsActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

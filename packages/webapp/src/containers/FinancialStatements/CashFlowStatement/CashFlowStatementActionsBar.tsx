@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { useCashFlowStatementContext } from './CashFlowStatementProvider';
 import { CashflowSheetExportMenu } from './components';
 import { withCashFlowStatement } from './withCashFlowStatement';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface CashFlowStatementActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -49,6 +51,7 @@ function CashFlowStatementActionsBarInner({
   isFilterDrawerOpen,
   toggleCashFlowStatementFilterDrawer,
   openDialog,
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: CashFlowStatementActionsBarProps) {
@@ -135,6 +138,7 @@ function CashFlowStatementActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

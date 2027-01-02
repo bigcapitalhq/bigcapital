@@ -36,3 +36,26 @@
     }
   }
 }
+
+.custom-reports {
+  overflow-x: auto;
+
+  > :first-child {
+    max-width: 360px;
+    margin-bottom: 20px;
+  }
+
+  td:first-child {
+    max-width: 360px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.custom-report-name {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}

@@ -5214,6 +5214,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/custom-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CustomReportsController_list"];
+        put?: never;
+        post: operations["CustomReportsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/custom-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CustomReportsController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["CustomReportsController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["CustomReportsController_update"];
+        trace?: never;
+    };
     "/api/reports/balance-sheet": {
         parameters: {
             query?: never;
@@ -18853,6 +18885,46 @@ export interface components {
              * @example true
              */
             cascade: boolean;
+        };
+        CustomReportDto: {
+            name: string;
+            description: string;
+            /** @enum {string} */
+            visibility: "private" | "organization";
+            /** @enum {string} */
+            reportType: "balance-sheet" | "trial-balance-sheet" | "profit-loss-sheet" | "cash-flow" | "journal-sheet" | "general-ledger" | "reconciliation-status" | "receivable-aging-summary" | "payable-aging-summary" | "purchases-by-items" | "expense-details" | "sales-by-items" | "customers-balance-summary" | "vendors-balance-summary" | "transactions-by-customers" | "transactions-by-vendors" | "inventory-item-details" | "inventory-valuation" | "inventory-summary" | "sales-tax-liability-summary";
+            configuration: {
+                [key: string]: unknown;
+            };
+            id: number;
+            configurationVersion: number;
+            createdBy: number;
+            ownerName: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            hasMissingFilters?: boolean;
+            isOwner: boolean;
+        };
+        CreateCustomReportDto: {
+            name: string;
+            description: string;
+            /** @enum {string} */
+            visibility: "private" | "organization";
+            /** @enum {string} */
+            reportType: "balance-sheet" | "trial-balance-sheet" | "profit-loss-sheet" | "cash-flow" | "journal-sheet" | "general-ledger" | "reconciliation-status" | "receivable-aging-summary" | "payable-aging-summary" | "purchases-by-items" | "expense-details" | "sales-by-items" | "customers-balance-summary" | "vendors-balance-summary" | "transactions-by-customers" | "transactions-by-vendors" | "inventory-item-details" | "inventory-valuation" | "inventory-summary" | "sales-tax-liability-summary";
+            configuration: {
+                [key: string]: unknown;
+            };
+        };
+        UpdateCustomReportDto: {
+            name?: string;
+            description?: string;
+            /** @enum {string} */
+            visibility?: "private" | "organization";
+            configuration?: {
+                [key: string]: unknown;
+            };
         };
         BalanceSheetQueryResponseDto: {
             /**
@@ -35038,6 +35110,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankReconciliationDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CustomReportsController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomReportDto"][];
+                };
+            };
+        };
+    };
+    CustomReportsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomReportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomReportDto"];
+                };
+            };
+        };
+    };
+    CustomReportsController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomReportDto"];
+                };
+            };
+        };
+    };
+    CustomReportsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CustomReportsController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomReportDto"];
                 };
             };
         };

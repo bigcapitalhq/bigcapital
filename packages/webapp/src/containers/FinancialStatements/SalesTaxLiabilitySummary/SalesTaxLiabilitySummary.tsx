@@ -53,6 +53,7 @@ function SalesTaxLiabilitySummaryInner({
   return (
     <SalesTaxLiabilitySummaryBoot query={query}>
       <SalesTaxLiabilitySummaryActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />
