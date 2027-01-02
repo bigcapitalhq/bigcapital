@@ -39,6 +39,7 @@ import { GetSaleInvoicesQueryDto } from './dtos/GetSaleInvoicesQuery.dto';
 import { AcceptType } from '@/constants/accept-type';
 import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
 import {
+  CreatedSaleInvoiceDto,
   ReceivableSaleInvoiceDto,
   SaleInvoiceResponseDto,
 } from './dtos/SaleInvoiceResponse.dto';
@@ -117,6 +118,7 @@ export class SaleInvoicesController {
     );
   }
 
+  /** Creates an invoice and returns its assigned ID and number. */
   @Post()
   @Idempotent()
   @RequirePermission(SaleInvoiceAction.Create, AbilitySubject.SaleInvoice)
@@ -124,6 +126,7 @@ export class SaleInvoicesController {
   @ApiResponse({
     status: 201,
     description: 'Sale invoice created successfully',
+    type: CreatedSaleInvoiceDto,
   })
   createSaleInvoice(
     @Body() saleInvoiceDTO: CreateSaleInvoiceDto,

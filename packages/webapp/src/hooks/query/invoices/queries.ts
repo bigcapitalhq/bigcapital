@@ -27,26 +27,28 @@ import {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
 import { mailDraftQueryOptions } from '../base';
 import { creditNotesKeys } from '../credit-note/query-keys';
-import { customersKeys } from '../customers/query-keys';
+import { CUSTOMER, customersKeys } from '../customers/query-keys';
 import { estimatesKeys } from '../estimates/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { itemsKeys } from '../items/query-keys';
 import { organizationKeys } from '../organization/query-keys';
 import { salesChannelRegistersKey } from '../sales-channels/query-keys';
 import { settingsKeys } from '../settings/query-keys';
-import { invoicesKeys } from './query-keys';
+import { invoicesKeys, SALE_INVOICE } from './query-keys';
 import type {
   components,
   SaleInvoicesListResponse,
   ReceivableSaleInvoicesResponse,
   SaleInvoice,
   CreateSaleInvoiceBody,
+  CreateSaleInvoiceResponse,
   EditSaleInvoiceBody,
   GetSaleInvoicesQuery,
   ValidateBulkDeleteSaleInvoicesResponse,
@@ -57,9 +59,8 @@ import type {
 } from '@bigcapital/sdk-ts';
 import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
-function commonInvalidateQueries(
-  queryClient: ReturnType<typeof useQueryClient>,
-) {
+/** Refreshes invoice and customer lists and the accounting data affected by posting. */
+function commonInvalidateQueries(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: invoicesKeys.all() });
   queryClient.invalidateQueries({ queryKey: customersKeys.all() });
   queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
@@ -80,18 +81,32 @@ function commonInvalidateQueries(
   });
 }
 
+/** Refreshes cached details as well as lists when a workspace reports delivery without IDs. */
+export function invalidateDeliveredInvoiceQueries(queryClient: QueryClient) {
+  commonInvalidateQueries(queryClient);
+  queryClient.invalidateQueries({ queryKey: [SALE_INVOICE] });
+  queryClient.invalidateQueries({ queryKey: [CUSTOMER] });
+}
+
+/** Creates an invoice and exposes the assigned ID for follow-up actions. */
 export function useCreateInvoice(
-  props?: UseMutationOptions<void, Error, CreateSaleInvoiceBody>,
+  props?: UseMutationOptions<
+    CreateSaleInvoiceResponse,
+    Error,
+    CreateSaleInvoiceBody
+  >,
 ) {
   const queryClient = useQueryClient();
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   const mutationFn = useIdempotentMutationFn(
+    /** Reuse the key when retrying an invoice whose save result is unknown. */
     (values: CreateSaleInvoiceBody, idempotencyKey) =>
       createSaleInvoice(fetcher, values, idempotencyKey),
   );
   return useMutation({
     ...props,
     mutationFn,
+    /** Refresh the new invoice and the customer and estimate it belongs to. */
     onSuccess: (_data, values) => {
       const customerId = values.customerId as unknown as number;
       queryClient.invalidateQueries({
@@ -384,6 +399,7 @@ export interface SendSaleInvoiceMailValues {
 
 export type SendSaleInvoiceMailResponse = void;
 
+/** Queues the invoice email and leaves posting to the mail worker. */
 export function useSendSaleInvoiceMail(
   options?: UseMutationOptions<
     SendSaleInvoiceMailResponse,
@@ -396,13 +412,24 @@ export function useSendSaleInvoiceMail(
   SendSaleInvoiceMailValues
 > {
   const queryClient = useQueryClient();
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({ suppressServerErrorToast: true });
 
   return useMutation({
     ...options,
+    /** Submit the edited email for the saved invoice. */
     mutationFn: (value: SendSaleInvoiceMailValues) =>
       sendSaleInvoiceMail(fetcher, value.id, value.values),
-    onSuccess: () => commonInvalidateQueries(queryClient),
+    /** Mark cached lists stale on queue acceptance and refetch when delivery commits. */
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: invoicesKeys.all(),
+        refetchType: 'none',
+      });
+      queryClient.invalidateQueries({
+        queryKey: customersKeys.all(),
+        refetchType: 'none',
+      });
+    },
   });
 }
 

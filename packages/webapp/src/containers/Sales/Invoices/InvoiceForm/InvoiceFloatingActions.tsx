@@ -17,6 +17,7 @@ import { useInvoiceFormBrandingTemplatesOptions } from './utils';
 import type { InvoiceFormValues } from './utils';
 import { If, FormattedMessage as T, Group, FSelect } from '@/components';
 import { PageForm } from '@/components/PageForm';
+import { AbilitySubject, SaleInvoiceAction } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
   BrandingThemeFormGroup,
@@ -24,6 +25,7 @@ import {
 } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 /**
  * Invoice floating actions bar.
@@ -32,6 +34,10 @@ export function InvoiceFloatingActions() {
   const history = useHistory();
   const isDarkMode = useIsDarkMode();
   const { openDrawer } = useDrawerActions();
+  const ability = useAbilityContext();
+  const canSendMail =
+    ability.can(SaleInvoiceAction.View, AbilitySubject.Invoice) &&
+    ability.can(SaleInvoiceAction.Edit, AbilitySubject.Invoice);
 
   // Formik context.
   const { resetForm, submitForm, isSubmitting } =
@@ -40,8 +46,14 @@ export function InvoiceFloatingActions() {
   // Invoice form context.
   const { setSubmitPayload, invoice } = useInvoiceFormContext();
 
-  // Handle submit & deliver button click.
+  /** Saves a draft for the mail drawer so only a successful send posts it. */
   const handleSubmitDeliverBtnClick = () => {
+    setSubmitPayload({ redirect: true, deliver: false, openMailDrawer: true });
+    submitForm();
+  };
+
+  /** Saves edits to a delivered invoice without sending it again. */
+  const handleSubmitSaveBtnClick = () => {
     setSubmitPayload({ redirect: true, deliver: true });
     submitForm();
   };
@@ -100,7 +112,7 @@ export function InvoiceFloatingActions() {
         <If condition={!invoice || !invoice?.isDelivered}>
           <ButtonGroup>
             <Button
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canSendMail}
               loading={isSubmitting}
               intent={Intent.PRIMARY}
               onClick={handleSubmitDeliverBtnClick}
@@ -171,7 +183,7 @@ export function InvoiceFloatingActions() {
               disabled={isSubmitting}
               loading={isSubmitting}
               intent={Intent.PRIMARY}
-              onClick={handleSubmitDeliverBtnClick}
+              onClick={handleSubmitSaveBtnClick}
               style={{ minWidth: '85px' }}
               text={<T id={'save'} />}
             />

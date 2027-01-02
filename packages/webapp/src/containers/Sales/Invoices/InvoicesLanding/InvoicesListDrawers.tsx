@@ -1,12 +1,7 @@
 import { DRAWERS } from '@/constants/drawers';
 import { index as InvoiceDetailDrawer } from '@/containers/Drawers/InvoiceDetailDrawer';
-import { InvoiceSendMailDrawer } from '@/containers/Sales/Invoices/InvoiceSendMailDrawer/InvoiceSendMailDrawer';
 
+/** Mounts the list's invoice details drawer alongside the dashboard's shared mail drawer. */
 export function InvoicesListDrawers() {
-  return (
-    <>
-      <InvoiceDetailDrawer name={DRAWERS.INVOICE_DETAILS} />
-      <InvoiceSendMailDrawer name={DRAWERS.INVOICE_SEND_MAIL} />
-    </>
-  );
+  return <InvoiceDetailDrawer name={DRAWERS.INVOICE_DETAILS} />;
 }

@@ -7,6 +7,7 @@ import { workspacesKeys } from '@/ee/workspaces/hooks/query';
 import { AccountsQueryKeys } from '@/hooks/query/accounts';
 import { invalidateBankRecognitionQueries } from '@/hooks/query/banking/invalidate-banking';
 import { CashflowAccountsQueryKeys } from '@/hooks/query/cashflow-accounts';
+import { invalidateDeliveredInvoiceQueries } from '@/hooks/query/invoices/queries';
 import { notificationsKeys } from '@/hooks/query/notifications';
 import { usersKeys } from '@/hooks/query/users/query-keys';
 import { useAuthOrganizationId, useAuthToken } from '@/hooks/state';
@@ -47,6 +48,11 @@ export function DashboardSockets() {
 
     socket.on('BANK_TRANSACTIONS_RECOGNIZED', () => {
       invalidateBankRecognitionQueries(client);
+    });
+
+    /** The mail worker can post a draft after the user has left the composer. */
+    socket.on('SALE_INVOICE_DELIVERED', () => {
+      invalidateDeliveredInvoiceQueries(client);
     });
 
     /**

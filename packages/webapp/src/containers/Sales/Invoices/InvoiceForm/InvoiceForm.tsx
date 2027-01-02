@@ -1,9 +1,7 @@
 import { Intent } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { Formik, Form, FormikHelpers } from 'formik';
-import * as FF from 'fp-ts/function';
 import { isEmpty, defaultTo } from 'lodash';
-import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import {
@@ -30,22 +28,22 @@ import {
   resetFormState,
 } from './utils';
 import type { InvoiceFormValues } from './utils';
+import type { CreateSaleInvoiceResponse } from '@bigcapital/sdk-ts';
 import { AppToaster, Box } from '@/components';
 import { PageForm } from '@/components/PageForm';
-import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { DRAWERS } from '@/constants/drawers';
 import { isItemOrDescriptionEntry } from '@/containers/Entries/utils';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { useDrawerActions } from '@/hooks/state';
 import { orderingLinesIndexes, safeSumBy, transactionNumber } from '@/utils';
 
-type InvoiceFormRootProps = Record<string, never>;
-
 /**
- * Invoice form.
+ * Creates or edits an invoice and handles the selected save action.
  */
-function InvoiceFormRoot({}: InvoiceFormRootProps) {
+export function InvoiceForm() {
   const baseCurrency = useCurrentOrganizationBaseCurrency();
-
   const history = useHistory();
+  const { openDrawer } = useDrawerActions();
 
   // Invoice form context.
   const {
@@ -97,7 +95,7 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
         pdfTemplateId: saleInvoiceState?.defaultTemplateId ?? '',
         ...(Array.isArray(newInvoice) ? {} : newInvoice),
       };
-  // Handles form submit.
+  /** Saves the invoice with the action chosen in the form footer. */
   const handleSubmit = (
     values: InvoiceFormValues,
     { setSubmitting, setErrors, resetForm }: FormikHelpers<InvoiceFormValues>,
@@ -124,14 +122,15 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
       delivered: submitPayload?.deliver ?? false,
       fromEstimateId: estimateId ? Number(estimateId) : undefined,
     };
-    // Handle the request success.
-    const onSuccess = () => {
+    /** Opens the composer over the list only after the draft has been saved. */
+    const onSuccess = (createdInvoice: CreateSaleInvoiceResponse | void) => {
+      const invoiceId = createdInvoice?.id ?? invoice?.id;
       AppToaster.show({
         message: intl.get(
           isNewMode
             ? 'the_invoice_has_been_created_successfully'
             : 'the_invoice_has_been_edited_successfully',
-          { number: values.invoiceNo },
+          { number: createdInvoice?.invoiceNo ?? values.invoiceNo },
         ),
         intent: Intent.SUCCESS,
       });
@@ -139,12 +138,15 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
 
       if (submitPayload?.redirect) {
         history.push('/invoices');
+        if (submitPayload.openMailDrawer && invoiceId) {
+          openDrawer(DRAWERS.INVOICE_SEND_MAIL, { invoiceId });
+        }
       }
       if (submitPayload?.resetForm) {
         resetFormState({ resetForm, initialValues, values });
       }
     };
-    // Handle the request error.
+    /** Keeps the form open and shows any invoice validation errors. */
     const onError = (error: {
       data?: { errors?: Array<{ type: string }> };
     }) => {
@@ -209,5 +211,3 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
     </Formik>
   );
 }
-
-export const InvoiceForm = FF.pipe(InvoiceFormRoot, withDashboardActions);

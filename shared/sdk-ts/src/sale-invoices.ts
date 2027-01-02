@@ -38,6 +38,9 @@ export type SaleInvoice = OpResponseBody<
 export type CreateSaleInvoiceBody = OpRequestBody<
   OpForPath<typeof SALE_INVOICES_ROUTES.LIST, "post">
 >;
+export type CreateSaleInvoiceResponse = OpResponseBody<
+  OpForPath<typeof SALE_INVOICES_ROUTES.LIST, "post">
+>;
 export type EditSaleInvoiceBody = OpRequestBody<
   OpForPath<typeof SALE_INVOICES_ROUTES.BY_ID, "put">
 >;
@@ -91,13 +94,15 @@ export async function fetchSaleInvoice(
   return data;
 }
 
+/** Creates an invoice and returns the saved invoice's ID and number. */
 export async function createSaleInvoice(
   fetcher: ApiFetcher,
   values: CreateSaleInvoiceBody,
   idempotencyKey?: string,
-): Promise<void> {
+): Promise<CreateSaleInvoiceResponse> {
   const post = fetcher.path(SALE_INVOICES_ROUTES.LIST).method("post").create();
-  await post(values, withIdempotencyKey(idempotencyKey));
+  const { data } = await post(values, withIdempotencyKey(idempotencyKey));
+  return data;
 }
 
 export async function editSaleInvoice(

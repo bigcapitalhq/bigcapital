@@ -4394,7 +4394,14 @@
         },
         "responses": {
           "201": {
-            "description": "Sale invoice created successfully"
+            "description": "Sale invoice created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedSaleInvoiceDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "The idempotency key was already used with different request parameters."
@@ -39047,6 +39054,25 @@
           "dueDate",
           "entries",
           "attachments"
+        ]
+      },
+      "CreatedSaleInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The unique identifier of the sale invoice",
+            "example": 1
+          },
+          "invoiceNo": {
+            "type": "string",
+            "description": "The invoice number",
+            "example": "INV-001"
+          }
+        },
+        "required": [
+          "id",
+          "invoiceNo"
         ]
       },
       "EditSaleInvoiceDto": {

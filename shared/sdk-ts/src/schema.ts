@@ -10395,6 +10395,18 @@ export interface components {
              */
             attachments: string[];
         };
+        CreatedSaleInvoiceDto: {
+            /**
+             * @description The unique identifier of the sale invoice
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description The invoice number
+             * @example INV-001
+             */
+            invoiceNo: string;
+        };
         EditSaleInvoiceDto: {
             /**
              * @description Customer ID
@@ -26353,7 +26365,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreatedSaleInvoiceDto"];
+                };
             };
             /** @description The idempotency key was already used with different request parameters. */
             409: {
