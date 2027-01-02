@@ -1,5 +1,10 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { getQueueToken } from '@nestjs/bullmq';
+import { Job, type Queue } from 'bullmq';
+import { MailTenancy } from '@/modules/MailTenancy/MailTenancy.service';
+import { SendSaleEstimateMailProcess } from '@/modules/SaleEstimates/processes/SendSaleEstimateMail.process';
+import { SendSaleEstimateMailQueue } from '@/modules/SaleEstimates/types/SaleEstimates.types';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 
 let customerId;
@@ -33,7 +38,7 @@ describe('Sale Estimates (e2e)', () => {
       .set('Authorization', AuthorizationHeader)
       .set('organization-id', orgainzationId)
       .send({
-        displayName: 'Test Customer',
+        displayName: `Estimate customer ${faker.string.uuid()}`,
         customerType: 'business',
         currencyCode: 'USD',
       });
@@ -243,23 +248,60 @@ describe('Sale Estimates (e2e)', () => {
       .expect(200);
   });
 
-  it('/sale-estimates/:id/mail (POST)', async () => {
+  /** Exercise the registered mail worker without sending outside the test application. */
+  it('/sale-estimates/:id/mail (POST) delivers the draft only when sent', async () => {
     const response = await request(app.getHttpServer())
       .post('/sale-estimates')
       .set('Authorization', AuthorizationHeader)
       .set('organization-id', orgainzationId)
-      .send(makeEstimateRequest());
+      .send(makeEstimateRequest())
+      .expect(201);
+    const { id, estimate_number } = response.body;
+    expect(id).toEqual(expect.any(Number));
+    expect(estimate_number).toEqual(expect.any(String));
 
-    return request(app.getHttpServer())
-      .post(`/sale-estimates/${response.body.id}/mail`)
-      .set('organization-id', orgainzationId)
-      .set('Authorization', AuthorizationHeader)
-      .send({
-        subject: 'Email subject from here',
-        to: 'a.bouhuolia@gmail.com',
-        body: 'asfdasdf',
-        attachInvoice: false,
-      })
-      .expect(200);
+    /** Check the committed estimate separately from the mail request. */
+    async function readEstimate() {
+      const result = await request(app.getHttpServer())
+        .get(`/sale-estimates/${id}`)
+        .set('Authorization', AuthorizationHeader)
+        .set('organization-id', orgainzationId)
+        .expect(200);
+      return result.body;
+    }
+
+    const queue = app.get<Queue>(getQueueToken(SendSaleEstimateMailQueue));
+    const enqueue = jest.spyOn(queue, 'add').mockResolvedValue(undefined);
+    const send = jest.spyOn(app.get(MailTenancy), 'send').mockResolvedValue();
+    try {
+      await request(app.getHttpServer())
+        .post(`/sale-estimates/${id}/mail`)
+        .set('organization-id', orgainzationId)
+        .set('Authorization', AuthorizationHeader)
+        .send({
+          from: ['office@example.test'],
+          to: ['customer@example.test'],
+          subject: 'Your estimate',
+          message: 'Please review the estimate.',
+          attach_estimate: false,
+        })
+        .expect(200);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      expect(send).not.toHaveBeenCalled();
+      expect((await readEstimate()).is_delivered).toBe(false);
+
+      const [name, data] = enqueue.mock.calls[0];
+      const worker = await app.resolve(SendSaleEstimateMailProcess);
+      await worker.process(new Job(queue, name, data));
+      expect(send).toHaveBeenCalledWith(expect.anything(), []);
+      expect(await readEstimate()).toMatchObject({
+        is_delivered: true,
+        is_approved: false,
+        is_rejected: false,
+      });
+    } finally {
+      enqueue.mockRestore();
+      send.mockRestore();
+    }
   });
 });

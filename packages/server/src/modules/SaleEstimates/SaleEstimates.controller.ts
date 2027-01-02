@@ -30,7 +30,10 @@ import {
 } from './dtos/SaleEstimate.dto';
 import { AcceptType } from '@/constants/accept-type';
 import { Response } from 'express';
-import { SaleEstimateResponseDto } from './dtos/SaleEstimateResponse.dto';
+import {
+  CreatedSaleEstimateDto,
+  SaleEstimateResponseDto,
+} from './dtos/SaleEstimateResponse.dto';
 import { GetSaleEstimatesQueryDto } from './dtos/GetSaleEstimatesQuery.dto';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import { SaleEstiamteStateResponseDto } from './dtos/SaleEstimateStateResponse.dto';
@@ -107,12 +110,14 @@ export class SaleEstimatesController {
     private readonly saleEstimatesApplication: SaleEstimatesApplication,
   ) {}
 
+  /** Creates an estimate and returns the assigned ID and estimate number. */
   @Post()
   @RequirePermission(SaleEstimateAction.Create, AbilitySubject.SaleEstimate)
   @ApiOperation({ summary: 'Create a new sale estimate.' })
   @ApiResponse({
-    status: 200,
+    status: 201,
     description: 'Sale estimate created successfully',
+    type: CreatedSaleEstimateDto,
   })
   public createSaleEstimate(
     @Body() estimateDTO: CreateSaleEstimateDto,
@@ -290,10 +295,13 @@ export class SaleEstimatesController {
     );
   }
 
+  /** Queues an estimate email for delivery by the worker. */
   @Post(':id/mail')
   @HttpCode(200)
   @RequirePermission(SaleEstimateAction.Edit, AbilitySubject.SaleEstimate)
-  @ApiOperation({ summary: 'Send the given sale estimate by mail.' })
+  @ApiOperation({
+    summary: 'Queue the given sale estimate for email delivery.',
+  })
   @ApiParam({
     name: 'id',
     required: true,

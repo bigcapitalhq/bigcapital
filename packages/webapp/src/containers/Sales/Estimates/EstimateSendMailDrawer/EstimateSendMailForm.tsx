@@ -1,9 +1,10 @@
 import { Intent } from '@blueprintjs/core';
 import { css } from '@emotion/css';
-import { Form, Formik, FormikHelpers } from 'formik';
-import { EstimateSendMailFormValues } from './_interfaces';
+import { Form, Formik } from 'formik';
+import intl from 'react-intl-universal';
 import { EstimateSendMailSchema } from './EstimateSendMail.schema';
 import { useEstimateSendMailBoot } from './EstimateSendMailBoot';
+import type { EstimateSendMailFormValues } from './_interfaces';
 import { AppToaster } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useSendSaleEstimateMail } from '@/hooks/query';
@@ -17,13 +18,14 @@ const initialValues: EstimateSendMailFormValues = {
   to: [],
   cc: [],
   bcc: [],
-  attachPdf: true,
+  attachEstimate: true,
 };
 
 interface EstimateSendMailFormProps {
   children: React.ReactNode;
 }
 
+/** Prefills the estimate email and preserves edits if queuing fails. */
 export function EstimateSendMailForm({ children }: EstimateSendMailFormProps) {
   const { mutateAsync: sendEstimateMail } = useSendSaleEstimateMail();
   const { estimateId, estimateMailState } = useEstimateSendMailBoot();
@@ -35,27 +37,22 @@ export function EstimateSendMailForm({ children }: EstimateSendMailFormProps) {
     ...initialValues,
     ...transformToForm(estimateMailState, initialValues),
   };
-  const handleSubmit = (
-    values: EstimateSendMailFormValues,
-    { setSubmitting }: FormikHelpers<EstimateSendMailFormValues>,
-  ) => {
-    setSubmitting(true);
-    sendEstimateMail([estimateId, values])
-      .then(() => {
-        AppToaster.show({
-          message: 'The invoice mail has been sent to the customer.',
-          intent: Intent.SUCCESS,
-        });
-        setSubmitting(false);
-        closeDrawer(name);
-      })
-      .catch((error) => {
-        setSubmitting(false);
-        AppToaster.show({
-          message: 'Something went wrong!',
-          intent: Intent.SUCCESS,
-        });
+  /** Closes the drawer once the server accepts the email for delivery. */
+  const handleSubmit = async (values: EstimateSendMailFormValues) => {
+    try {
+      await sendEstimateMail([estimateId, values]);
+    } catch {
+      AppToaster.show({
+        message: intl.get('estimate.mail.queue_failed'),
+        intent: Intent.DANGER,
       });
+      return;
+    }
+    AppToaster.show({
+      message: intl.get('estimate.mail.queued'),
+      intent: Intent.SUCCESS,
+    });
+    closeDrawer(name);
   };
 
   return (

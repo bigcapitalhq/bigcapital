@@ -20,6 +20,7 @@ export const SALE_ESTIMATES_ROUTES = {
 export type SaleEstimatesListResponse = OpResponseBody<OpForPath<typeof SALE_ESTIMATES_ROUTES.LIST, 'get'>>;
 export type SaleEstimate = OpResponseBody<OpForPath<typeof SALE_ESTIMATES_ROUTES.BY_ID, 'get'>>;
 export type CreateSaleEstimateBody = OpRequestBody<OpForPath<typeof SALE_ESTIMATES_ROUTES.LIST, 'post'>>;
+export type CreateSaleEstimateResponse = OpResponseBody<OpForPath<typeof SALE_ESTIMATES_ROUTES.LIST, 'post'>>;
 export type EditSaleEstimateBody = OpRequestBody<OpForPath<typeof SALE_ESTIMATES_ROUTES.BY_ID, 'put'>>;
 export type GetSaleEstimatesQuery = OpQueryParams<OpForPath<typeof SALE_ESTIMATES_ROUTES.LIST, 'get'>>;
 export type SaleEstimateHtmlContentResponse = { htmlContent: string };
@@ -61,12 +62,14 @@ export async function fetchSaleEstimatePdf(
   return toPdfDocument(response);
 }
 
+/** Creates an estimate and returns its assigned ID and number. */
 export async function createSaleEstimate(
   fetcher: ApiFetcher,
   values: CreateSaleEstimateBody
-): Promise<void> {
+): Promise<CreateSaleEstimateResponse> {
   const post = fetcher.path(SALE_ESTIMATES_ROUTES.LIST).method('post').create();
-  await post(values);
+  const { data } = await post(values);
+  return data;
 }
 
 export async function editSaleEstimate(

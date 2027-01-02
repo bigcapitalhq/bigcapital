@@ -24,17 +24,20 @@ import {
   UseQueryOptions,
   UseQueryResult,
   UseMutationOptions,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { mailDraftQueryOptions } from '../base';
+import { CUSTOMER, customersKeys } from '../customers/query-keys';
 import { itemsKeys } from '../items/query-keys';
 import { settingsKeys } from '../settings/query-keys';
-import { estimatesKeys } from './query-keys';
+import { estimatesKeys, SALE_ESTIMATE } from './query-keys';
 import type {
   SaleEstimate,
   SaleEstimatesListResponse,
   CreateSaleEstimateBody,
+  CreateSaleEstimateResponse,
   EditSaleEstimateBody,
   SaleEstimateHtmlContentResponse,
   BulkDeleteEstimatesBody,
@@ -43,25 +46,39 @@ import type {
   SaleEstimateMailStateResponse,
 } from '@bigcapital/sdk-ts';
 
-const commonInvalidateQueries = (
-  queryClient: ReturnType<typeof useQueryClient>,
-) => {
+/** Refreshes estimates in the list and on related items. */
+function commonInvalidateQueries(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: estimatesKeys.all() });
   queryClient.invalidateQueries({
     queryKey: itemsKeys.associatedEstimates(null).slice(0, 1),
   });
-};
+}
 
+/** Refreshes estimates and customers after the workspace commits a delivery. */
+export function invalidateDeliveredEstimateQueries(queryClient: QueryClient) {
+  commonInvalidateQueries(queryClient);
+  queryClient.invalidateQueries({ queryKey: [SALE_ESTIMATE] });
+  queryClient.invalidateQueries({ queryKey: customersKeys.all() });
+  queryClient.invalidateQueries({ queryKey: [CUSTOMER] });
+}
+
+/** Creates an estimate and returns its assigned ID for follow-up actions. */
 export function useCreateEstimate(
-  props?: UseMutationOptions<void, Error, CreateSaleEstimateBody>,
+  props?: UseMutationOptions<
+    CreateSaleEstimateResponse,
+    Error,
+    CreateSaleEstimateBody
+  >,
 ) {
   const queryClient = useQueryClient();
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useMutation({
     ...props,
+    /** Save the submitted estimate and return the server-assigned number. */
     mutationFn: (values: CreateSaleEstimateBody) =>
       createSaleEstimate(fetcher, values),
+    /** Refresh saved estimates and the next available estimate number. */
     onSuccess: () => {
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: settingsKeys.estimates() });
@@ -276,17 +293,29 @@ export function useEstimateSMSDetail(
   });
 }
 
+/** Queues an estimate email and lets the worker record successful delivery. */
 export function useSendSaleEstimateMail(
   props?: UseMutationOptions<void, Error, [number, Record<string, unknown>]>,
 ) {
   const queryClient = useQueryClient();
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({ suppressServerErrorToast: true });
 
   return useMutation({
     ...props,
+    /** Submit the edited message for the saved estimate. */
     mutationFn: ([id, values]: [number, Record<string, unknown>]) =>
       sendSaleEstimateMail(fetcher, id, values),
-    onSuccess: () => commonInvalidateQueries(queryClient),
+    /** Mark lists stale until the worker signals that delivery has committed. */
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: estimatesKeys.all(),
+        refetchType: 'none',
+      });
+      queryClient.invalidateQueries({
+        queryKey: customersKeys.all(),
+        refetchType: 'none',
+      });
+    },
   });
 }
 

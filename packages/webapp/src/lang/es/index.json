@@ -1034,6 +1034,8 @@
   "save_and_deliver": "Guardar y entregar",
   "invoice.mail.queued": "El correo con la factura está en la cola de envío.",
   "invoice.mail.queue_failed": "No se pudo poner el correo con la factura en la cola de envío. Inténtalo de nuevo.",
+  "estimate.mail.queued": "El correo con la estimación está en la cola de envío.",
+  "estimate.mail.queue_failed": "No se pudo poner el correo con la estimación en la cola de envío. Inténtalo de nuevo.",
   "deliver_and_new": "Entregar y nuevo",
   "deliver_continue_editing": "Entregar (continuar editando)",
   "due_in": "Vence en {due} día.",

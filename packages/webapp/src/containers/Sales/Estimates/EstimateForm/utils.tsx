@@ -107,6 +107,7 @@ export const defaultEstimate: EstimateFormValues = {
 
 const ERRORS = {
   ESTIMATE_NUMBER_IS_NOT_UNQIUE: 'ESTIMATE.NUMBER.IS.NOT.UNQIUE',
+  SALE_ESTIMATE_NUMBER_EXISTANCE: 'SALE_ESTIMATE_NUMBER_EXISTANCE',
   SALE_ESTIMATE_NO_IS_REQUIRED: 'SALE_ESTIMATE_NO_IS_REQUIRED',
   SALE_ESTIMATE_EXPIRATION_DATE_INVALID:
     'SALE_ESTIMATE_EXPIRATION_DATE_INVALID',
@@ -202,7 +203,14 @@ export const handleErrors = (
   errors: Array<{ type: string }>,
   { setErrors }: { setErrors: (errors: Record<string, unknown>) => void },
 ) => {
-  if (errors.some((e) => e.type === ERRORS.ESTIMATE_NUMBER_IS_NOT_UNQIUE)) {
+  if (
+    errors.some(
+      /** Recognize both the current API and legacy duplicate number errors. */
+      ({ type }) =>
+        type === ERRORS.SALE_ESTIMATE_NUMBER_EXISTANCE ||
+        type === ERRORS.ESTIMATE_NUMBER_IS_NOT_UNQIUE,
+    )
+  ) {
     setErrors({
       estimateNumber: intl.get('estimate_number_is_not_unqiue'),
     });

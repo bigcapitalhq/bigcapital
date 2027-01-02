@@ -6,8 +6,8 @@ import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAutho
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { SocketGateway } from './Socket.gateway';
 
-/** Checks when invoice posting becomes visible to dashboards in the owning workspace. */
-describe('Invoice delivery notifications', () => {
+/** Checks when delivery becomes visible to dashboards in the owning workspace. */
+describe('Delivery notifications', () => {
   let moduleRef: TestingModule;
   const emit = jest.fn();
   const to = jest.fn().mockReturnValue({ emit });
@@ -38,36 +38,40 @@ describe('Invoice delivery notifications', () => {
   });
 
   /** Send the delivery event with a transaction that the test can finish later. */
-  async function beginDelivery() {
+  async function beginDelivery(event: string) {
     let commit: () => void;
     let rollback: (error: Error) => void;
     const executionPromise = new Promise<void>((resolve, reject) => {
       commit = resolve;
       rollback = reject;
     });
-    await moduleRef
-      .get(EventEmitter2)
-      .emitAsync(events.saleInvoice.onDelivered, {
-        trx: { executionPromise },
-      });
+    await moduleRef.get(EventEmitter2).emitAsync(event, {
+      trx: { executionPromise },
+    });
     return { commit, rollback };
   }
 
-  /** Announce committed data without exposing invoice or customer details. */
-  it('notifies only the owning workspace after commit', async () => {
-    const { commit } = await beginDelivery();
-    expect(to).not.toHaveBeenCalled();
-    commit();
-    await setImmediate();
-    expect(to.mock.calls).toEqual([['tenant:42']]);
-    expect(emit.mock.calls).toEqual([['SALE_INVOICE_DELIVERED']]);
-  });
+  /** Check that each document type sends its own delivery notification. */
+  describe.each([
+    [events.saleInvoice.onDelivered, 'SALE_INVOICE_DELIVERED'],
+    [events.saleEstimate.onDelivered, 'SALE_ESTIMATE_DELIVERED'],
+  ])('%s', (event, signal) => {
+    /** Announce committed data without exposing document or customer details. */
+    it('notifies only the owning workspace after commit', async () => {
+      const { commit } = await beginDelivery(event);
+      expect(to).not.toHaveBeenCalled();
+      commit();
+      await setImmediate();
+      expect(to.mock.calls).toEqual([['tenant:42']]);
+      expect(emit.mock.calls).toEqual([[signal]]);
+    });
 
-  /** A rollback must keep the original draft and customer balance on screen. */
-  it('does not notify dashboards when posting rolls back', async () => {
-    const { rollback } = await beginDelivery();
-    rollback(new Error('Posting rolled back'));
-    await setImmediate();
-    expect(to).not.toHaveBeenCalled();
+    /** A rollback must keep the original draft and customer balance on screen. */
+    it('does not notify dashboards when delivery rolls back', async () => {
+      const { rollback } = await beginDelivery(event);
+      rollback(new Error('Delivery rolled back'));
+      await setImmediate();
+      expect(to).not.toHaveBeenCalled();
+    });
   });
 });

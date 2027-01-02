@@ -110,9 +110,11 @@ export interface SaleEstimateMailOptionsDTO extends CommonMailOptionsDTO {
   attachEstimate?: boolean;
 }
 
-export interface ISaleEstimateMailPresendEvent {
+/** Identifies the estimate and message throughout the mail lifecycle. */
+export interface ISaleEstimateMailEvent {
   saleEstimateId: number;
   messageOptions: SaleEstimateMailOptionsDTO;
+  formattedOptions?: SaleEstimateMailOptions;
 }
 
 export interface ISaleEstimateState {
