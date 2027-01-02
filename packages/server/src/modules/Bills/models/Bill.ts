@@ -395,15 +395,11 @@ export class Bill extends TenantBaseModel {
         query.where('payment_amount', 0);
       },
       /**
-       * Filters the due bills.
+       * Filters the due bills, the ones with a due amount left on their total
+       * (after discount, adjustment and tax on top).
        */
       dueBills(query) {
-        query.where(
-          raw(`COALESCE(AMOUNT, 0) -
-            COALESCE(PAYMENT_AMOUNT, 0) -
-            COALESCE(CREDITED_AMOUNT, 0) > 0
-          `),
-        );
+        query.whereRaw(`${BILL_DUE_AMOUNT_SQL} > 0`);
       },
       /**
        * Filters the overdue bills.

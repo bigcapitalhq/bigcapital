@@ -65,3 +65,34 @@ describe('Bill status filter', () => {
     expect(sql).not.toContain('PAYMENT_AMOUNT = AMOUNT');
   });
 });
+
+describe('Bill due bills modifier', () => {
+  let db: Knex;
+
+  beforeAll(() => {
+    db = knex({ client: 'mysql2' });
+  });
+
+  afterAll(async () => {
+    await db.destroy();
+  });
+
+  const buildSql = (): string => {
+    return Bill.query(db).modify('dueBills').toKnexQuery().toSQL().sql;
+  };
+
+  // `AMOUNT` holds the lines subtotal only. A bill with tax on top or a
+  // positive adjustment that is paid up to its subtotal still has an amount
+  // due, and a discounted bill paid in full has none.
+  it('compares the payments with the bill total, not the lines subtotal', () => {
+    const sql = buildSql();
+
+    expect(sql).toContain('GREATEST(');
+    expect(sql).toContain('COALESCE(DISCOUNT, 0)');
+    expect(sql).toContain('COALESCE(ADJUSTMENT, 0)');
+    expect(sql).toContain('COALESCE(TAX_AMOUNT_WITHHELD, 0)');
+    expect(sql).toContain('COALESCE(PAYMENT_AMOUNT, 0)');
+    expect(sql).toContain('COALESCE(CREDITED_AMOUNT, 0)');
+    expect(sql).toContain('> 0');
+  });
+});
