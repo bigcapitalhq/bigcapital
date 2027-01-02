@@ -9,6 +9,7 @@ import {
   IBillLandedCostLedgerEntry,
 } from '../integrations/BillLandedCostsBridge';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
+import { getEntryTaxAmountWithheld } from '@/modules/TransactionItemEntry/utils';
 
 export class BillGL {
   private bill: Bill;
@@ -158,7 +159,9 @@ export class BillGL {
 
     return {
       ...commonJournalMeta,
-      debit: entry.taxAmount * (this.bill.exchangeRate || 1),
+      debit:
+        getEntryTaxAmountWithheld(this.bill, entry) *
+        (this.bill.exchangeRate || 1),
       index,
       indexGroup: 30,
       accountId: this.taxPayableAccountId,

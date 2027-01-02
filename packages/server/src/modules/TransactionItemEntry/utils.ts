@@ -70,3 +70,37 @@ export const transformEntriesToDocumentBatches = (
     }));
   });
 };
+
+interface ITaxedEntry {
+  taxAmount: number;
+}
+
+interface ITaxedDocument {
+  isInclusiveTax: boolean;
+  taxAmountWithheld: number;
+  entries?: ITaxedEntry[];
+}
+
+/**
+ * Retrieves the tax amount of the given entry as withheld by its document.
+ * Tax-exclusive documents add the stored tax withheld to their total, so the
+ * entries tax is scaled to it to keep GL entries balanced against that total,
+ * including documents saved before taxes were computed after line discounts.
+ */
+export const getEntryTaxAmountWithheld = (
+  document: ITaxedDocument,
+  entry: ITaxedEntry,
+): number => {
+  if (document.isInclusiveTax) return entry.taxAmount;
+
+  const entriesTax = (document.entries || []).reduce(
+    (total, e) => total + e.taxAmount,
+    0,
+  );
+  // ponytail: no entry tax left to scale (e.g. a legacy 100% line discount) posts 0.
+  if (!entriesTax) return 0;
+
+  return (
+    entry.taxAmount * ((document.taxAmountWithheld ?? entriesTax) / entriesTax)
+  );
+};

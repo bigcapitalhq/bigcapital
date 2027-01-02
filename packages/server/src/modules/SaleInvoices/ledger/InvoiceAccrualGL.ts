@@ -6,6 +6,7 @@ import { ItemEntry } from '@/modules/TransactionItemEntry/models/ItemEntry';
 import { Ledger } from '@/modules/Ledger/Ledger';
 import { SaleInvoice } from '../models/SaleInvoice';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
+import { getEntryTaxAmountWithheld } from '@/modules/TransactionItemEntry/utils';
 
 export class InvoiceAccrualGL {
   private saleInvoice: SaleInvoice;
@@ -137,7 +138,9 @@ export class InvoiceAccrualGL {
 
     return {
       ...commonEntry,
-      credit: entry.taxAmount * this.saleInvoice.exchangeRate,
+      credit:
+        getEntryTaxAmountWithheld(this.saleInvoice, entry) *
+        this.saleInvoice.exchangeRate,
       accountId: this.taxPayableAccountId,
       index: index + 1,
       indexGroup: 30,
