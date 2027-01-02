@@ -12,16 +12,24 @@ import {
 } from '../../common/constants/tableColumnKeys';
 
 export class APAgingPeriodDto {
-  @ApiProperty({ description: 'From period date' })
+  @ApiProperty({ description: 'Latest due date in the period, inclusive' })
   fromPeriod: string;
 
-  @ApiPropertyOptional({ description: 'To period date' })
+  @ApiPropertyOptional({
+    description: 'Earliest due date in the period, inclusive',
+  })
   toPeriod: string | null;
 
-  @ApiProperty({ description: 'Before days', type: Number })
+  @ApiProperty({
+    description: 'Fewest days overdue in the period, inclusive',
+    type: Number,
+  })
   beforeDays: number;
 
-  @ApiPropertyOptional({ description: 'To days', type: Number })
+  @ApiPropertyOptional({
+    description: 'Most days overdue in the period, inclusive',
+    type: Number,
+  })
   toDays: number | null;
 }
 

@@ -1,6 +1,9 @@
 import * as moment from 'moment';
+import { I18nService } from 'nestjs-i18n';
 import { ARAgingSummarySheet } from '../ARAgingSummary/ARAgingSummarySheet';
 import { APAgingSummarySheet } from '../APAgingSummary/APAgingSummarySheet';
+import { ARAgingSummaryTable } from '../ARAgingSummary/ARAgingSummaryTable';
+import { APAgingSummaryTable } from '../APAgingSummary/APAgingSummaryTable';
 import { ARAgingSummaryRepository } from '../ARAgingSummary/ARAgingSummaryRepository';
 import { APAgingSummaryRepository } from '../APAgingSummary/APAgingSummaryRepository';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
@@ -28,6 +31,10 @@ const baseMeta = {
   baseCurrency: 'USD',
   dateFormat: 'YYYY MMM DD',
 };
+
+const i18n = {
+  t: (key: string) => key.split('.').pop(),
+} as unknown as I18nService;
 
 const daysBeforeReport = (days: number) =>
   moment(baseQuery.asDate).subtract(days, 'days').format('YYYY-MM-DD');
@@ -170,7 +177,7 @@ describe('AgingSummary', () => {
       ]);
     });
 
-    it('defines inclusive day buckets of 0-30, 31-60 and 61 and over', () => {
+    it('defines inclusive day buckets of 1-30, 31-60 and 61 and over', () => {
       const sheet = new ARAgingSummarySheet(
         { ...baseQuery, customersIds: [] },
         buildRepository([]),
@@ -179,7 +186,7 @@ describe('AgingSummary', () => {
       expect(
         sheet.agingPeriods.map((period) => [period.beforeDays, period.toDays]),
       ).toEqual([
-        [0, 30],
+        [1, 30],
         [31, 60],
         [61, null],
       ]);
@@ -277,6 +284,150 @@ describe('AgingSummary', () => {
 
       expect(vendors[0].aging[1].total.amount).toBe(100);
       expect(vendors[0].total.amount).toBe(100);
+      expect(total.total.amount).toBe(100);
+    });
+  });
+
+  describe.each([
+    {
+      name: 'A/R',
+      build: (query: typeof baseQuery, overdueDays: number[]) => {
+        const sheet = new ARAgingSummarySheet(
+          { ...query, customersIds: [] },
+          {
+            customers: [{ id: 1, displayName: 'Customer A' }],
+            overdueInvoicesByContactId: {
+              1: overdueDays.map((days) =>
+                saleInvoice({
+                  balance: 100,
+                  exchangeRate: 1,
+                  dueDate: daysBeforeReport(days),
+                }),
+              ),
+            },
+            currentInvoicesByContactId: {},
+          } as unknown as ARAgingSummaryRepository,
+          baseMeta,
+        );
+        const data = sheet.reportData();
+        const table = new ARAgingSummaryTable(data, query, i18n);
+        return { periods: sheet.agingPeriods, total: data.total, table };
+      },
+    },
+    {
+      name: 'A/P',
+      build: (query: typeof baseQuery, overdueDays: number[]) => {
+        const sheet = new APAgingSummarySheet(
+          { ...query, vendorsIds: [] },
+          {
+            vendors: [{ id: 1, displayName: 'Vendor A' }],
+            overdueBillsByVendorId: {
+              1: overdueDays.map((days) =>
+                bill({
+                  amount: 100,
+                  exchangeRate: 1,
+                  dueDate: daysBeforeReport(days),
+                }),
+              ),
+            },
+            dueBillsByVendorId: {},
+          } as unknown as APAgingSummaryRepository,
+          baseMeta,
+        );
+        const data = sheet.reportData();
+        const table = new APAgingSummaryTable(data, query, i18n);
+        return { periods: sheet.agingPeriods, total: data.total, table };
+      },
+    },
+  ])('$name aging period labels and dates', ({ build }) => {
+    it.each([
+      {
+        agingDaysBefore: 30,
+        agingPeriods: 3,
+        labels: ['1 - 30', '31 - 60', '61 - and_over'],
+        dates: [
+          ['2025-12-31', '2025-12-02'],
+          ['2025-12-01', '2025-11-02'],
+          ['2025-11-01', null],
+        ],
+      },
+      {
+        agingDaysBefore: 7,
+        agingPeriods: 2,
+        labels: ['1 - 7', '8 - and_over'],
+        dates: [
+          ['2025-12-31', '2025-12-25'],
+          ['2025-12-24', null],
+        ],
+      },
+      {
+        agingDaysBefore: 1,
+        agingPeriods: 3,
+        labels: ['1 - 1', '2 - 2', '3 - and_over'],
+        dates: [
+          ['2025-12-31', '2025-12-31'],
+          ['2025-12-30', '2025-12-30'],
+          ['2025-12-29', null],
+        ],
+      },
+      {
+        agingDaysBefore: 30,
+        agingPeriods: 1,
+        labels: ['1 - and_over'],
+        dates: [['2025-12-31', null]],
+      },
+    ])(
+      'starts $agingPeriods periods of $agingDaysBefore days on the first overdue day',
+      ({ agingDaysBefore, agingPeriods, labels, dates }) => {
+        const { periods, table } = build(
+          { ...baseQuery, agingDaysBefore, agingPeriods },
+          [],
+        );
+        const columnLabels = table.tableColumns().map((column) => column.label);
+
+        expect(columnLabels.slice(2, -1)).toEqual(labels);
+        expect(
+          periods.map(({ fromPeriod, toPeriod }) => [fromPeriod, toPeriod]),
+        ).toEqual(dates);
+      },
+    );
+
+    it('dates each period by the due dates of the documents it contains', () => {
+      const boundaryDays = [1, 7, 8, 14, 15];
+      const query = { ...baseQuery, agingDaysBefore: 7 };
+
+      boundaryDays.forEach((overdueDays) => {
+        const dueDate = daysBeforeReport(overdueDays);
+        const { total } = build(query, [overdueDays]);
+        const periodsByAmount = total.aging.filter(
+          (period) => period.total.amount !== 0,
+        );
+        const periodsByDate = total.aging.filter(
+          ({ fromPeriod, toPeriod }) =>
+            dueDate <= fromPeriod && (!toPeriod || dueDate >= toPeriod),
+        );
+
+        expect(periodsByAmount).toHaveLength(1);
+        expect(periodsByDate).toEqual(periodsByAmount);
+      });
+    });
+
+    it('counts every document once across the period boundaries', () => {
+      const { total } = build(baseQuery, [1, 30, 31, 60, 61]);
+
+      expect(total.aging.map((period) => period.total.amount)).toEqual([
+        200, 200, 100,
+      ]);
+      expect(total.total.amount).toBe(500);
+    });
+
+    it('keeps a document the query treats as overdue on its due date', () => {
+      // `as_date` with a time of day is later than a due date on the same day.
+      const { total } = build(baseQuery, [0]);
+
+      expect(total.aging.map((period) => period.total.amount)).toEqual([
+        100, 0, 0,
+      ]);
       expect(total.total.amount).toBe(100);
     });
   });
