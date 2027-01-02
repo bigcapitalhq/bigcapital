@@ -37,9 +37,7 @@ export class InventoryAverageCostMethodService {
     const afterInvTransactions = await this.inventoryTransactionModel()
       .query(trx)
       .modify('filterDateRange', startingDate)
-      .orderBy('date', 'ASC')
-      .orderByRaw("FIELD(direction, 'IN', 'OUT')")
-      .orderBy('createdAt', 'ASC')
+      .modify('costingOrder')
       .where('item_id', itemId)
       .withGraphFetched('item');
 

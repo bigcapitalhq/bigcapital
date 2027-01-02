@@ -69,6 +69,18 @@ export class InventoryTransaction extends TenantBaseModel {
         }
       },
 
+      /**
+       * Orders transactions the way costs are computed, receipts before issues
+       * on the same day.
+       */
+      costingOrder(query) {
+        query
+          .orderBy('date', 'ASC')
+          .orderBy('direction', 'ASC')
+          .orderBy('createdAt', 'ASC')
+          .orderBy('id', 'ASC');
+      },
+
       itemsTotals(builder) {
         builder.select('itemId');
         builder.sum('rate as rate');
