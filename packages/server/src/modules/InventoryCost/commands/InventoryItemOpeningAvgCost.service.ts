@@ -1,3 +1,4 @@
+import * as moment from 'moment';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { TenantModelProxy } from '../../System/models/TenantBaseModel';
@@ -31,7 +32,8 @@ export class InventoryItemOpeningAvgCostService {
     /** Aggregates the item's cost lots before the closing date. */
     const commonBuilder = (builder: any) => {
       if (closingDate) {
-        builder.where('date', '<', closingDate);
+        // Cuts off at the start of the day, where the cost replay begins.
+        builder.where('date', '<', moment(closingDate).format('YYYY-MM-DD'));
       }
       builder.where('item_id', itemId);
       builder.sum('rate as rate');

@@ -1,4 +1,5 @@
 import { map, head } from 'lodash';
+import * as moment from 'moment';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
   IComputeItemCostJobCompletedPayload,
@@ -139,7 +140,7 @@ export class InventoryCostSubscriber {
     }
     const inventoryItemsIds = map(oldInventoryTransactions, 'itemId');
     const startingDates = map(oldInventoryTransactions, 'date');
-    const startingDate = new Date(head(startingDates));
+    const startingDate = moment(head(startingDates)).toDate();
 
     runAfterTransaction(trx, async () => {
       try {
