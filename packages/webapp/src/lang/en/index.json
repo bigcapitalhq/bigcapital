@@ -1509,6 +1509,8 @@
   "save_and_deliver": "Save & Deliver",
   "invoice.mail.queued": "Invoice email queued for delivery.",
   "invoice.mail.queue_failed": "Couldn’t queue the invoice email. Please try again.",
+  "estimate.mail.queued": "Estimate email queued for delivery.",
+  "estimate.mail.queue_failed": "Couldn’t queue the estimate email. Please try again.",
   "deliver_and_new": "Deliver and new",
   "deliver_continue_editing": "Deliver (continue editing)",
   "due_in": "Due in {due} day.",

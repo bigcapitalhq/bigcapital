@@ -5,6 +5,7 @@ import {
   OnGatewayDisconnect,
   OnGatewayInit,
 } from '@nestjs/websockets';
+import type { Knex } from 'knex';
 import type { ExtendedError, Namespace, Socket } from 'socket.io';
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -13,6 +14,7 @@ import { events } from '@/common/events/events';
 import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAuthorization.service';
 import type { IBankTransactionRecognizedEventPayload } from '../BankingTranasctionsRegonize/_types';
 import type { Notification } from '../Notifications/models/Notification.model';
+import type { ISaleEstimateEventDeliveredPayload } from '../SaleEstimates/types/SaleEstimates.types';
 import type { ISaleInvoiceEventDeliveredPayload } from '../SaleInvoices/SaleInvoice.types';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
@@ -148,17 +150,33 @@ export class SocketGateway
 
   /** Refreshes the workspace only after the invoice and customer balance have committed. */
   @OnEvent(events.saleInvoice.onDelivered)
-  async onSaleInvoiceDelivered({
+  onSaleInvoiceDelivered({
     trx,
   }: ISaleInvoiceEventDeliveredPayload): Promise<void> {
+    return this.emitDeliveryAfterCommit(trx, 'SALE_INVOICE_DELIVERED');
+  }
+
+  /** Tells the workspace when an estimate's delivery status is visible. */
+  @OnEvent(events.saleEstimate.onDelivered)
+  onSaleEstimateDelivered({
+    trx,
+  }: ISaleEstimateEventDeliveredPayload): Promise<void> {
+    return this.emitDeliveryAfterCommit(trx, 'SALE_ESTIMATE_DELIVERED');
+  }
+
+  /** Sends the delivery signal to the originating workspace only after commit. */
+  private async emitDeliveryAfterCommit(
+    trx: Knex.Transaction,
+    signal: 'SALE_INVOICE_DELIVERED' | 'SALE_ESTIMATE_DELIVERED',
+  ): Promise<void> {
     const tenant = await this.tenancyContext.getTenant();
     if (!tenant) return;
 
     runAfterTransaction(
       trx,
-      /** Keep invoice and customer data out of the workspace notification. */
+      /** Keep document and customer data out of the workspace notification. */
       () => {
-        this.server.to(tenantRoom(tenant.id)).emit('SALE_INVOICE_DELIVERED');
+        this.server.to(tenantRoom(tenant.id)).emit(signal);
       },
     );
   }

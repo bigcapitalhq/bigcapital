@@ -11798,8 +11798,15 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Sale estimate created successfully"
+          "201": {
+            "description": "Sale estimate created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedSaleEstimateDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -12182,7 +12189,7 @@
     "/api/sale-estimates/{id}/mail": {
       "post": {
         "operationId": "SaleEstimatesController_sendSaleEstimateMail",
-        "summary": "Send the given sale estimate by mail.",
+        "summary": "Queue the given sale estimate for email delivery.",
         "parameters": [
           {
             "name": "id",
@@ -45011,6 +45018,25 @@
           "discount",
           "discountType",
           "adjustment"
+        ]
+      },
+      "CreatedSaleEstimateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Unique identifier of the sale estimate",
+            "example": 1
+          },
+          "estimateNumber": {
+            "type": "string",
+            "description": "Estimate number",
+            "example": "EST-2024-001"
+          }
+        },
+        "required": [
+          "id",
+          "estimateNumber"
         ]
       },
       "EditSaleEstimateDto": {

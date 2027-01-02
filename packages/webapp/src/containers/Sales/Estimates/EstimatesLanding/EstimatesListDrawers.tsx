@@ -1,12 +1,7 @@
 import { DRAWERS } from '@/constants/drawers';
 import { index as EstimateDetailDrawer } from '@/containers/Drawers/EstimateDetailDrawer';
-import { EstimateSendMailDrawer } from '@/containers/Sales/Estimates/EstimateSendMailDrawer';
 
+/** Mounts the list's detail drawer alongside the dashboard's shared mail drawer. */
 export function EstimatesListDrawers() {
-  return (
-    <>
-      <EstimateDetailDrawer name={DRAWERS.ESTIMATE_DETAILS} />
-      <EstimateSendMailDrawer name={DRAWERS.ESTIMATE_SEND_MAIL} />
-    </>
-  );
+  return <EstimateDetailDrawer name={DRAWERS.ESTIMATE_DETAILS} />;
 }

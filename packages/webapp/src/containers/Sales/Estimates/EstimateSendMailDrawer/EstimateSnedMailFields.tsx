@@ -30,14 +30,14 @@ export function EstimateSendMailFields() {
           ccMultiSelectProps={{ items }}
           bccMultiSelectProps={{ items }}
         />
-        <FFormGroup label={'Submit'} name={'subject'}>
+        <FFormGroup label={'Subject'} name={'subject'}>
           <FInputGroup name={'subject'} large fastField />
         </FFormGroup>
 
         <SendMailViewMessageField argsOptions={argOptions} />
 
         <Group>
-          <FCheckbox name={'attachPdf'} label={'Attach PDF'} />
+          <FCheckbox name={'attachEstimate'} label={'Attach PDF'} />
         </Group>
       </Stack>
 
@@ -46,12 +46,14 @@ export function EstimateSendMailFields() {
   );
 }
 
+/** Offers dismissal or submission of the estimate email. */
 function EstimateSendMailFooter() {
   const { isSubmitting } = useFormikContext();
   const { name } = useDrawerContext();
   const { closeDrawer } = useDrawerActions();
   const isDarkmode = useIsDarkMode();
 
+  /** Dismisses the email without changing the estimate status. */
   const handleClose = () => {
     closeDrawer(name);
   };

@@ -16,12 +16,14 @@ import { useEstimateFormContext } from './EstimateFormProvider';
 import { useEstimateFormBrandingTemplatesOptions } from './utils';
 import { If, FormattedMessage as T, Group, FSelect } from '@/components';
 import { PageForm } from '@/components/PageForm';
+import { AbilitySubject, SaleEstimateAction } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
   BrandingThemeFormGroup,
   BrandingThemeSelectButton,
 } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
 import { useDrawerActions } from '@/hooks/state';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 /**
  * Estimate floating actions bar.
@@ -29,13 +31,23 @@ import { useDrawerActions } from '@/hooks/state';
 export function EstimateFloatingActions() {
   const history = useHistory();
   const { openDrawer } = useDrawerActions();
+  const ability = useAbilityContext();
+  const canSendMail =
+    ability.can(SaleEstimateAction.View, AbilitySubject.Estimate) &&
+    ability.can(SaleEstimateAction.Edit, AbilitySubject.Estimate);
   const { resetForm, submitForm, isSubmitting } = useFormikContext();
 
   // Estimate form context.
   const { estimate, setSubmitPayload } = useEstimateFormContext();
 
-  // Handle submit & deliver button click.
+  /** Saves a draft for the mail drawer so the worker can mark it delivered after sending. */
   const handleSubmitDeliverBtnClick = () => {
+    setSubmitPayload({ redirect: true, deliver: false, openMailDrawer: true });
+    submitForm();
+  };
+
+  /** Saves an already delivered estimate without reopening the mail drawer. */
+  const handleSubmitSaveBtnClick = () => {
     setSubmitPayload({ redirect: true, deliver: true });
     submitForm();
   };
@@ -94,7 +106,7 @@ export function EstimateFloatingActions() {
         <If condition={!estimate || !estimate?.deliveredAt}>
           <ButtonGroup>
             <Button
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canSendMail}
               loading={isSubmitting}
               intent={Intent.PRIMARY}
               onClick={handleSubmitDeliverBtnClick}
@@ -164,7 +176,7 @@ export function EstimateFloatingActions() {
             <Button
               disabled={isSubmitting}
               intent={Intent.PRIMARY}
-              onClick={handleSubmitDeliverBtnClick}
+              onClick={handleSubmitSaveBtnClick}
               style={{ minWidth: '85px' }}
               text={<T id={'save'} />}
             />

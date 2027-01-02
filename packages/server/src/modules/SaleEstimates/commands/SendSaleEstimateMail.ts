@@ -14,7 +14,7 @@ import { events } from '@/common/events/events';
 import { SaleEstimate } from '../models/SaleEstimate';
 import { mergeAndValidateMailOptions } from '@/modules/MailNotification/utils';
 import {
-  ISaleEstimateMailPresendEvent,
+  ISaleEstimateMailEvent,
   SaleEstimateMailOptionsDTO,
   SendSaleEstimateMailJob,
   SendSaleEstimateMailQueue,
@@ -81,7 +81,7 @@ export class SendSaleEstimateMail {
     await this.eventPublisher.emitAsync(events.saleEstimate.onPreMailSend, {
       saleEstimateId,
       messageOptions,
-    } as ISaleEstimateMailPresendEvent);
+    } satisfies ISaleEstimateMailEvent);
   }
 
   /**
@@ -203,7 +203,7 @@ export class SendSaleEstimateMail {
         content: estimatePdfBuffer,
       });
     }
-    const eventPayload = {
+    const eventPayload: ISaleEstimateMailEvent = {
       saleEstimateId,
       messageOptions,
       formattedOptions,
@@ -211,14 +211,14 @@ export class SendSaleEstimateMail {
     // Triggers `onSaleEstimateMailSend` event.
     await this.eventPublisher.emitAsync(
       events.saleEstimate.onMailSend,
-      eventPayload as ISaleEstimateMailPresendEvent,
+      eventPayload,
     );
     await this.mailTenancy.send(formattedOptions, attachments);
 
     // Triggers `onSaleEstimateMailSent` event.
     await this.eventPublisher.emitAsync(
       events.saleEstimate.onMailSent,
-      eventPayload as ISaleEstimateMailPresendEvent,
+      eventPayload,
     );
   }
 }

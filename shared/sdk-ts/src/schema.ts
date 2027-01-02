@@ -3406,7 +3406,7 @@ export interface paths {
         /** Retrieves the sale estimate mail state. */
         get: operations["SaleEstimatesController_getSaleEstimateMail"];
         put?: never;
-        /** Send the given sale estimate by mail. */
+        /** Queue the given sale estimate for email delivery. */
         post: operations["SaleEstimatesController_sendSaleEstimateMail"];
         delete?: never;
         options?: never;
@@ -13974,6 +13974,18 @@ export interface components {
              * @example 1
              */
             adjustment: number;
+        };
+        CreatedSaleEstimateDto: {
+            /**
+             * @description Unique identifier of the sale estimate
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Estimate number
+             * @example EST-2024-001
+             */
+            estimateNumber: string;
         };
         EditSaleEstimateDto: {
             /**
@@ -30536,11 +30548,13 @@ export interface operations {
         };
         responses: {
             /** @description Sale estimate created successfully */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreatedSaleEstimateDto"];
+                };
             };
         };
     };

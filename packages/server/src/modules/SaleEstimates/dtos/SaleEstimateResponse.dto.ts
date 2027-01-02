@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ItemEntryDto } from '@/modules/TransactionItemEntry/dto/ItemEntry.dto';
 import { AttachmentLinkDto } from '@/modules/Attachments/dtos/Attachment.dto';
@@ -248,3 +248,9 @@ export class SaleEstimateResponseDto {
   })
   isConvertedToInvoice: boolean;
 }
+
+/** Identifies the saved estimate before its expanded details have been loaded. */
+export class CreatedSaleEstimateDto extends PickType(SaleEstimateResponseDto, [
+  'id',
+  'estimateNumber',
+] as const) {}

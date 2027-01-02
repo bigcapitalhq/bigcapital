@@ -1204,6 +1204,8 @@
   "save_and_deliver": "Spara och leverera",
   "invoice.mail.queued": "Fakturamejlet har lagts i kön för att skickas.",
   "invoice.mail.queue_failed": "Det gick inte att lägga fakturamejlet i kön. Försök igen.",
+  "estimate.mail.queued": "Offertmejlet har lagts i kön för att skickas.",
+  "estimate.mail.queue_failed": "Det gick inte att lägga offertmejlet i kön. Försök igen.",
   "deliver_and_new": "Leverera och ny",
   "deliver_continue_editing": "Leverera (fortsätt redigera)",
   "due_in": "Förfaller om {due} dagar.",

@@ -27,21 +27,22 @@ import {
   resetFormState,
 } from './utils';
 import type { EstimateFormValues } from './utils';
+import type { CreateSaleEstimateResponse } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { PageForm } from '@/components/PageForm';
+import { DRAWERS } from '@/constants/drawers';
 import { isItemOrDescriptionEntry } from '@/containers/Entries/utils';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { useDrawerActions } from '@/hooks/state';
 import { transactionNumber, orderingLinesIndexes } from '@/utils';
 
-type EstimateFormRootProps = Record<string, never>;
-
 /**
- * Estimate form.
+ * Creates or edits an estimate and handles the selected save action.
  */
-function EstimateFormInner({}: EstimateFormRootProps) {
+export function EstimateForm() {
   const baseCurrency = useCurrentOrganizationBaseCurrency();
-
   const history = useHistory();
+  const { openDrawer } = useDrawerActions();
   const {
     estimate,
     isNewMode,
@@ -91,7 +92,7 @@ function EstimateFormInner({}: EstimateFormRootProps) {
         pdfTemplateId: saleEstimateState?.defaultTemplateId ?? '',
       };
 
-  // Handles form submit.
+  /** Submits the estimate with the delivery status selected in the footer. */
   const handleFormSubmit = (
     values: EstimateFormValues,
     { setSubmitting, setErrors, resetForm }: FormikHelpers<EstimateFormValues>,
@@ -118,14 +119,15 @@ function EstimateFormInner({}: EstimateFormRootProps) {
       ...transformValueToRequest(values),
       delivered: submitPayload.deliver,
     };
-    // Handle the request success.
-    const onSuccess = () => {
+    /** Opens the shared composer over the list only after a successful save. */
+    const onSuccess = (createdEstimate: CreateSaleEstimateResponse | void) => {
+      const estimateId = createdEstimate?.id ?? estimate?.id;
       AppToaster.show({
         message: intl.get(
           isNewMode
             ? 'the_estimate_has_been_created_successfully'
             : 'the_estimate_has_been_edited_successfully',
-          { number: values.estimateNumber },
+          { number: createdEstimate?.estimateNumber ?? values.estimateNumber },
         ),
         intent: Intent.SUCCESS,
       });
@@ -133,17 +135,19 @@ function EstimateFormInner({}: EstimateFormRootProps) {
 
       if (submitPayload.redirect) {
         history.push('/estimates');
+        if (submitPayload.openMailDrawer && estimateId) {
+          openDrawer(DRAWERS.ESTIMATE_SEND_MAIL, { estimateId });
+        }
       }
       if (submitPayload.resetForm) {
         resetFormState({ resetForm, initialValues, values });
       }
     };
-    // Handle the request error.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
+    /** Keeps failed saves editable even when a network error has no response body. */
+    const onError = (error: {
+      data?: { errors?: Array<{ type: string }> };
     }) => {
+      const errors = error?.data?.errors;
       if (errors) {
         handleErrors(errors, { setErrors });
       }
@@ -195,5 +199,3 @@ function EstimateFormInner({}: EstimateFormRootProps) {
     </Formik>
   );
 }
-
-export const EstimateForm = EstimateFormInner;

@@ -20,7 +20,6 @@ import { useFeatureCan } from '@/hooks/state';
 type UseEstimateResult = ReturnType<typeof useEstimate>;
 type UseBranchesResult = ReturnType<typeof useBranches>;
 type UseWarehousesResult = ReturnType<typeof useWarehouses>;
-type UseGetPdfTemplatesResult = ReturnType<typeof useGetPdfTemplates>;
 type UseCreateEstimateResult = ReturnType<typeof useCreateEstimate>;
 type UseEditEstimateResult = ReturnType<typeof useEditEstimate>;
 type UseGetSaleEstimatesStateResult = ReturnType<
@@ -30,6 +29,7 @@ type UseGetSaleEstimatesStateResult = ReturnType<
 type EstimateFormSubmitPayload = {
   redirect?: boolean;
   deliver?: boolean;
+  openMailDrawer?: boolean;
   resetForm?: boolean;
 };
 
@@ -131,7 +131,7 @@ function EstimateFormProvider({
     isSuccess: isBranchesSuccess,
   } = useBranches(query, { enabled: isBranchFeatureCan });
 
-  // Fetches branding templates of invoice.
+  // Fetches branding templates for estimates.
   const { data: brandingTemplates, isLoading: isBrandingTemplatesLoading } =
     useGetPdfTemplates({ resource: 'SaleEstimate' });
 
