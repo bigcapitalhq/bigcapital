@@ -1,5 +1,7 @@
 # Send customer email from an organization’s domain
 
+To receive files by email, see [Receive documents by email](document-email-inbox.md).
+
 Each organization can verify multiple addresses, group them by domain and choose a primary sender. Invoices (including recurring invoices), estimates, receipts, payment confirmations and credit notes use that sender by default. The **From** menu also offers the platform address and any other verified senders in the organization.
 
 ## Configure the installation

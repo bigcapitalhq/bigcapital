@@ -1,4 +1,5 @@
 import { isUtf8 } from 'node:buffer';
+import type { Knex } from 'knex';
 import { Inject, Injectable } from '@nestjs/common';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { DocumentModel } from './models/Document.model';
@@ -23,11 +24,12 @@ export class UploadDocument {
   /**
    * Inserts the document metadata.
    * @param file The uploaded file with its tenant-specific storage key.
+   * @param trx The active transaction when accepting a private inbox file.
    * @returns The stored document.
    */
-  async upload(file: UploadedAttachment) {
+  async upload(file: UploadedAttachment, trx?: Knex.Transaction) {
     const insertedDocument = await this.documentModel()
-      .query()
+      .query(trx)
       .insert({
         key: file.key,
         mimeType: file.mimetype,

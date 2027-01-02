@@ -38,6 +38,7 @@ export * from './enterprise-license';
 export * from './currencies';
 export * from './tax-rates';
 export * from './attachments';
+export * from './document-inbox';
 export * from './pdf-templates';
 export * from './invite';
 export * from './authentication';

@@ -163,6 +163,16 @@ services:
     networks:
       - bigcapital_network
 
+  # Keep the unauthenticated ClamAV socket inside the application network.
+  clamav:
+    image: clamav/clamav:1.5
+    profiles: ['document-inbox']
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+    networks:
+      - bigcapital_network
+
   # Auto-updates the containers labelled "com.centurylinklabs.watchtower.enable=true"
   # (webapp and server) by polling the registry for newer :latest images.
   # Everything else (mysql, redis, gotenberg, garage, clickhouse, proxy) is untouched.
@@ -178,6 +188,9 @@ services:
 
 # Volumes
 volumes:
+  clamav:
+    name: bigcapital_prod_clamav
+
   mysql:
     name: bigcapital_prod_mysql
     driver: local
